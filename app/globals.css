@@ -2844,3 +2844,43 @@ button.list-row:hover {
   flex: none;
   animation: pulse 1.6s infinite;
 }
+
+
+/* Long stories in cards: a few lines, then "Ler tudo" */
+.story-text.clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 7;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.read-more {
+  padding: 0;
+  min-height: 30px;
+}
+
+/* TV teleprompter for long nominee stories */
+.tv-prompter {
+  max-height: 50vh;
+  overflow: hidden;
+  position: relative;
+}
+
+.tv-prompter.scrolling {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 6%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 6%, #000 90%, transparent 100%);
+}
+
+.tv-text.full {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  max-height: none;
+  padding: 2vh 0;
+}
+
+@keyframes prompter {
+  to {
+    transform: translateY(var(--scroll));
+  }
+}

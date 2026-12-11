@@ -271,6 +271,35 @@ function Fit({ children }: { children: React.ReactNode }) {
   );
 }
 
+const SCROLL_PX_PER_S = 26;
+
+// The nominee slide is where a story is told: if it's longer than the box, it scrolls by itself,
+// slowly, like a teleprompter (after a pause to start reading), instead of being cut off.
+function Teleprompter({ text }: { text: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLParagraphElement>(null);
+  const [scroll, setScroll] = useState<{ px: number; s: number } | null>(null);
+  useLayoutEffect(() => {
+    const extra = inner.current!.offsetHeight - box.current!.clientHeight;
+    setScroll(extra > 4 ? { px: extra, s: extra / SCROLL_PX_PER_S } : null);
+  }, [text]);
+  return (
+    <div ref={box} className={`tv-prompter${scroll ? " scrolling" : ""}`}>
+      <p
+        ref={inner}
+        className="tv-text full"
+        style={
+          scroll
+            ? ({ animation: `prompter ${scroll.s}s linear 2.5s forwards`, "--scroll": `-${scroll.px}px` } as React.CSSProperties)
+            : undefined
+        }
+      >
+        {text}
+      </p>
+    </div>
+  );
+}
+
 function Nominee({ e, label }: { e: ResultEntry; label: string }) {
   const m = e.media[0];
   return (
@@ -288,11 +317,7 @@ function Nominee({ e, label }: { e: ResultEntry; label: string }) {
           </div>
         )}
         <div className="tv-names">{namesOf(e.people)}</div>
-        {e.story && (
-          <p className="tv-text" style={{ "--lines": 9 } as React.CSSProperties}>
-            {e.story}
-          </p>
-        )}
+        {e.story && <Teleprompter text={e.story} />}
       </div>
     </div>
   );

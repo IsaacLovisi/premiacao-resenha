@@ -152,10 +152,35 @@ export function StoryCard({
         <span className="story-names">{namesOf(s.people)}</span>
         {badge}
       </div>
-      {s.story && <p className="story-text">{s.story}</p>}
+      {s.story && <StoryText text={s.story} />}
       <MediaStrip media={s.media} />
       {footer && <div className="story-foot">{footer}</div>}
     </div>
+  );
+}
+
+const LONG_STORY = 420;
+
+// Long stories start as a few lines with "Ler tudo", so a list of them stays scannable.
+function StoryText({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > LONG_STORY || text.split("\n").length > 7;
+  return (
+    <>
+      <p className={`story-text${long && !open ? " clamped" : ""}`}>{text}</p>
+      {long && (
+        <button
+          type="button"
+          className="btn text sm read-more"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen((o) => !o);
+          }}
+        >
+          {open ? "Mostrar menos" : "Ler tudo"}
+        </button>
+      )}
+    </>
   );
 }
 

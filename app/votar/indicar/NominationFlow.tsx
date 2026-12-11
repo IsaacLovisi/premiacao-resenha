@@ -487,12 +487,15 @@ function WriteStory({
           </div>
           <p className="field-help">Conte do seu jeito. É isso que aparece na votação e na TV.</p>
           <textarea
-            rows={5}
+            rows={7}
             maxLength={MAX_STORY}
             value={d.story}
             onChange={(e) => setDraft({ ...d, story: e.target.value })}
             placeholder={chosen.length ? `O que ${namesOf(chosen)} aprontou?` : "Escreva aqui"}
           />
+          <p className="small muted" style={{ textAlign: "right", margin: "4px 0 0" }}>
+            {d.story.length} / {MAX_STORY}
+          </p>
         </div>
 
         <div className="field">
