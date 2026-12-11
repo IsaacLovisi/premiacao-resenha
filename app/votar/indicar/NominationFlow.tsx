@@ -28,14 +28,14 @@ export default function NominationFlow({
   others,
   initialMine,
   start,
-  useBlob,
+  blobMode,
 }: {
   cats: FlowCategory[];
   people: PersonRef[];
   others: Record<string, OtherStory[]>;
   initialMine: NominationBallot;
   start: number; // -1 shows "how it works" first
-  useBlob: boolean;
+  blobMode: "token" | "oidc" | null;
 }) {
   const [index, setIndex] = useState(start);
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
@@ -262,7 +262,7 @@ export default function NominationFlow({
           people={people}
           draft={draft}
           setDraft={setDraft}
-          useBlob={useBlob}
+          blobMode={blobMode}
           onError={(text) => toast.show({ text, error: true })}
           onSubmit={(d) => {
             const media = d.uploads.flatMap((u) => (u.media ? [u.media] : []));
@@ -293,7 +293,7 @@ function WriteStory({
   setDraft,
   onSubmit,
   onError,
-  useBlob,
+  blobMode,
 }: {
   cat: FlowCategory;
   people: PersonRef[];
@@ -301,7 +301,7 @@ function WriteStory({
   setDraft: (u: Draft | null | ((prev: Draft | null) => Draft | null)) => void;
   onSubmit: (d: Draft) => void;
   onError: (text: string) => void;
-  useBlob: boolean;
+  blobMode: "token" | "oidc" | null;
 }) {
   const file = useRef<HTMLInputElement>(null);
   const uploading = d.uploads.some((u) => !u.media);
@@ -335,7 +335,7 @@ function WriteStory({
     setDraft({ ...d, uploads: [...d.uploads, ...fresh] });
     picked.forEach((f, k) => {
       const id = fresh[k].id;
-      uploadMedia(f, useBlob, (pct) => patchUpload(id, { pct }))
+      uploadMedia(f, blobMode, (pct) => patchUpload(id, { pct }))
         .then((media) => patchUpload(id, { media, pct: 100 }))
         .catch((e: Error) => {
           patchUpload(id, null);

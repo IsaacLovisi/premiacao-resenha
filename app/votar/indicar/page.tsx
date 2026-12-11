@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { blobMode } from "@/lib/blob";
 import { currentParticipant } from "@/lib/auth";
 import { getAllNominations, getCategories, getParticipants, getSettings, storiesIn, toRef } from "@/lib/data";
 import NominationFlow, { type OtherStory } from "./NominationFlow";
@@ -39,7 +40,7 @@ export default async function Indicar({ searchParams }: { searchParams: Promise<
       others={others}
       initialMine={mine}
       start={start}
-      useBlob={!!process.env.BLOB_READ_WRITE_TOKEN}
+      blobMode={blobMode()}
     />
   );
 }

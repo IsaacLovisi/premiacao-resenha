@@ -1,4 +1,4 @@
-import { upload } from "@vercel/blob/client";
+import { upload, uploadPresigned } from "@vercel/blob/client";
 import { MAX_VIDEO_MB, MAX_VIDEO_SECONDS } from "@/lib/constants";
 import type { Media } from "@/lib/data";
 
@@ -31,7 +31,7 @@ function videoSeconds(file: File): Promise<number> {
 
 export async function uploadMedia(
   file: File,
-  useBlob: boolean,
+  blobMode: "token" | "oidc" | null,
   onProgress?: (pct: number) => void,
 ): Promise<Media> {
   const kind = file.type.startsWith("video/") ? "video" : "image";
@@ -43,8 +43,9 @@ export async function uploadMedia(
   const body = kind === "image" ? await shrinkImage(file).catch(() => file) : file;
   const ext = kind === "image" && body !== file ? "jpg" : (file.name.split(".").pop() ?? "bin");
 
-  if (useBlob) {
-    const blob = await upload(`midia/${crypto.randomUUID()}.${ext}`, body, {
+  if (blobMode) {
+    const send = blobMode === "oidc" ? uploadPresigned : upload;
+    const blob = await send(`midia/${crypto.randomUUID()}.${ext}`, body, {
       access: "public",
       handleUploadUrl: "/api/upload",
       contentType: body.type || file.type,

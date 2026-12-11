@@ -1,6 +1,11 @@
 import { del, list } from "@vercel/blob";
 
-export const blobEnabled = () => !!process.env.BLOB_READ_WRITE_TOKEN;
+// Two ways Vercel connects a Blob store: a classic read-write token, or (newer stores) a store id
+// with short-lived OIDC credentials that Vercel injects at runtime.
+export type BlobMode = "token" | "oidc" | null;
+export const blobMode = (): BlobMode =>
+  process.env.BLOB_READ_WRITE_TOKEN ? "token" : process.env.BLOB_STORE_ID ? "oidc" : null;
+export const blobEnabled = () => blobMode() !== null;
 
 async function allBlobs() {
   const out: { url: string; size: number }[] = [];
