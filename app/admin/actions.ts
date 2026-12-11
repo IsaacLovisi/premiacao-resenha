@@ -28,6 +28,7 @@ import {
   saveCategories,
   saveFinalists,
   setPhoto,
+  setPin,
   updateSettings,
 } from "@/lib/data";
 
@@ -146,6 +147,12 @@ export async function uploadPhotoFor(id: string, dataUrl: string) {
   await guard();
   if (!isValidPhoto(dataUrl)) return;
   await setPhoto(id, dataUrl);
+  done();
+}
+
+export async function resetPin(fd: FormData) {
+  await guard();
+  await setPin(str(fd, "id"), null);
   done();
 }
 

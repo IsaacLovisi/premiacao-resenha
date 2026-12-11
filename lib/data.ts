@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "crypto";
+import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "crypto";
 import { db } from "./store";
 import { MAX_MEDIA, MAX_NAME, MAX_STORY } from "./constants";
 import { DEFAULT_CATEGORIES } from "./defaults";
@@ -16,6 +16,9 @@ export interface Participant {
   name: string;
   code: string;
   photo?: number; // version timestamp of the uploaded photo, if any
+  // First 4 CPF digits, chosen on the first visit, so the person can log in with name + digits.
+  // Only a salted scrypt hash is kept, never the digits.
+  pin?: { salt: string; hash: string };
 }
 // Public view of a participant (never exposes the access code)
 export interface PersonRef {
@@ -61,6 +64,7 @@ const K = {
   categories: "categories",
   participants: "participants",
   photos: "photos",
+  pinTries: "pinTries",
   sounds: "sounds",
   nominations: "nominations",
   votes: "votes",
@@ -102,6 +106,56 @@ export async function getPeopleRefs() {
   return (await getParticipants()).map(toRef);
 }
 
+/* ---------- login with name + first 4 CPF digits ---------- */
+
+export const isPin = (s: string) => /^\d{4}$/.test(s);
+const hashPin = (pin: string, salt: string) => scryptSync(pin, salt, 32).toString("hex");
+const foldName = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+
+export async function setPin(participantId: string, pin: string | null) {
+  const p = await db().hget<Participant>(K.participants, participantId);
+  if (!p) return;
+  const next: Participant = { ...p };
+  if (pin) {
+    const salt = randomBytes(16).toString("hex");
+    next.pin = { salt, hash: hashPin(pin, salt) };
+  } else delete next.pin;
+  await db().hset(K.participants, participantId, next);
+  await db().hdel(K.pinTries, participantId);
+}
+
+const MAX_TRIES = 5;
+const LOCK_MS = 15 * 60 * 1000;
+
+/**
+ * Checks name + digits. Five wrong tries lock that person for 15 minutes, since 4 digits are easy to guess.
+ * Returns the participant, or an error message.
+ */
+export async function loginWithPin(name: string, pin: string): Promise<Participant | { error: string }> {
+  const wrong = { error: "Nome ou números não conferem." };
+  const p = (await getParticipants()).find((x) => foldName(x.name) === foldName(name));
+  if (!p) return wrong;
+  if (!p.pin) return { error: "Você ainda não criou seu acesso. Entra pelo link que o organizador mandou." };
+  const tries = (await db().hget<{ n: number; until?: number }>(K.pinTries, p.id)) ?? { n: 0 };
+  if (tries.until && tries.until > Date.now())
+    return { error: "Muitas tentativas erradas. Espera 15 minutos ou pede ajuda ao organizador." };
+  const ok =
+    isPin(pin) && timingSafeEqual(Buffer.from(hashPin(pin, p.pin.salt), "hex"), Buffer.from(p.pin.hash, "hex"));
+  if (ok) {
+    await db().hdel(K.pinTries, p.id);
+    return p;
+  }
+  const n = (tries.until ? 0 : tries.n) + 1;
+  await db().hset(K.pinTries, p.id, n >= MAX_TRIES ? { n, until: Date.now() + LOCK_MS } : { n });
+  return wrong;
+}
+
 export async function findParticipantByCode(code: string) {
   const c = code.trim().toUpperCase();
   if (!c) return null;
@@ -129,6 +183,7 @@ export async function removeParticipant(id: string) {
   await Promise.all([
     db().hdel(K.participants, id),
     db().hdel(K.photos, id),
+    db().hdel(K.pinTries, id),
     db().hdel(K.nominations, id),
     db().hdel(K.votes, id),
     db().hdel(K.voteTimes, id),

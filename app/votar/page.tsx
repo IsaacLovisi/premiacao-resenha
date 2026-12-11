@@ -14,6 +14,7 @@ import {
 import { logout } from "../actions";
 import { IconArrowRight, IconCheck, IconTrophy } from "../components/Icons";
 import { Avatar, AvatarStack } from "../components/People";
+import PinSetup from "./PinSetup";
 import ProfileCard from "./ProfileCard";
 import { LogoutButton, RememberMe } from "../Remember";
 
@@ -24,6 +25,7 @@ const STEP_OF: Record<Phase, number> = { indicacoes: 0, curadoria: 1, votacao: 1
 export default async function Hub() {
   const me = await currentParticipant();
   if (!me) redirect("/");
+  if (!me.pin) return <PinSetup firstName={me.name.split(/\s+/)[0]} />;
   const [{ phase }, allCats, people, noms, votes, finalists] = await Promise.all([
     getSettings(),
     getCategories(),

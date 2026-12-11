@@ -35,6 +35,7 @@ import {
   cleanUnusedMedia,
   recalcResults,
   removeSound,
+  resetPin,
   removeFinalist,
   resetAll,
   setPhase,
@@ -432,12 +433,24 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                       <strong>{p.name}</strong>
                       <div className="muted small meta">
                         Código <code>{p.code}</code>
+                        {p.pin ? " · acesso criado" : " · ainda não entrou"}
                         {!p.photo && " · sem foto"}
                       </div>
                     </span>
                     <span className="row person-actions" style={{ gap: 6 }}>
                       <CopyButton text={linkOf(p)} label="Copiar link" />
                       <PhotoUpload action={uploadPhotoFor.bind(null, p.id)} label={p.photo ? "Trocar foto" : "Pôr foto"} />
+                      {p.pin && (
+                        <form action={resetPin}>
+                          <input type="hidden" name="id" value={p.id} />
+                          <ConfirmButton
+                            className="btn secondary sm"
+                            message={`Resetar o acesso de ${p.name}? No próximo acesso pelo link, a pessoa cadastra os 4 números do CPF de novo.`}
+                          >
+                            Resetar CPF
+                          </ConfirmButton>
+                        </form>
+                      )}
                       <form action={deletePerson}>
                         <input type="hidden" name="id" value={p.id} />
                         <ConfirmButton

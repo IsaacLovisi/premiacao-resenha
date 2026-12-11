@@ -12,6 +12,7 @@ import {
   saveFinalists,
   saveVotes,
   setPhoto,
+  setPin,
   updateSettings,
 } from "@/lib/data";
 import { db } from "@/lib/store";
@@ -120,6 +121,7 @@ export async function GET(req: NextRequest) {
   for (const [i, [id, name, code, emoji]] of PEOPLE.entries()) {
     const p: Participant = { id, name, code };
     await db().hset("participants", id, p);
+    if (id !== "voce") await setPin(id, "1234"); // "Você (teste)" creates theirs on first visit
     if (emoji)
       await setPhoto(id, "data:image/svg+xml;base64," + Buffer.from(svg(emoji, COLORS[i % COLORS.length])).toString("base64"));
   }

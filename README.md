@@ -4,6 +4,10 @@ Indicações + votação secreta para a premiação do grupo. Resultado só na c
 
 ## Fluxo
 
+**Acesso:** o organizador manda um link pessoal pra cada um. No primeiro acesso a pessoa cadastra os 4 primeiros
+números do CPF (guardados só como hash scrypt com sal); depois entra com nome + esses números. 5 erros travam a
+conta por 15 min; no painel dá pra ver quem já criou o acesso e resetar.
+
 1. **Indicações**: na primeira vez aparece "Como indicar". Depois é uma categoria por tela: a pessoa vê as
    histórias já indicadas (sem saber quem escreveu) e toca em **Escolher esta**, ou em **Escrever minha história**
    (quem participou → o que aconteceu → fotos/vídeos), ou em **Pular**. Sempre passa pra próxima; pra mudar, é só voltar com **Anterior**.

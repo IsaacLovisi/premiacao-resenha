@@ -16,6 +16,7 @@ const shuffleFor = <T extends { id: string }>(seed: string, items: T[]) =>
 export default async function Votacao({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const me = await currentParticipant();
   if (!me) redirect("/");
+  if (!me.pin) redirect("/votar"); // first visit: create the name + CPF digits access first
   if ((await getSettings()).phase !== "votacao") redirect("/votar");
 
   const [allCats, finalists, people, votes] = await Promise.all([

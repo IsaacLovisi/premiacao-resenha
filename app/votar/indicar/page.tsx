@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function Indicar({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const me = await currentParticipant();
   if (!me) redirect("/");
+  if (!me.pin) redirect("/votar"); // first visit: create the name + CPF digits access first
   if ((await getSettings()).phase !== "indicacoes") redirect("/votar");
 
   const [cats, participants, noms] = await Promise.all([getCategories(), getParticipants(), getAllNominations()]);

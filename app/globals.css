@@ -2723,7 +2723,7 @@ button.list-row:hover {
   flex: 1 1 160px;
 }
 
-.person-row .meta {
+.person-row .meta code {
   white-space: nowrap;
 }
 

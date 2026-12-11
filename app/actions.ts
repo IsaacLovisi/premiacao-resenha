@@ -16,7 +16,10 @@ import {
   getFinalists,
   getParticipants,
   getSettings,
+  isPin,
   isValidPhoto,
+  loginWithPin,
+  setPin,
   renameParticipant,
   setMyNomination,
   setMyVote,
@@ -32,6 +35,25 @@ export async function login(_: FormMsg, fd: FormData): Promise<FormMsg> {
   if (!p) return { error: "Código não encontrado. Confere com o organizador." };
   (await cookies()).set(VOTER_COOKIE, p.code, COOKIE_OPTS);
   redirect("/votar");
+}
+
+export async function loginPin(_: FormMsg, fd: FormData): Promise<FormMsg> {
+  const r = await loginWithPin(String(fd.get("name") ?? ""), String(fd.get("pin") ?? "").trim());
+  if ("error" in r) return { error: r.error };
+  (await cookies()).set(VOTER_COOKIE, r.code, COOKIE_OPTS);
+  redirect("/votar");
+}
+
+/** First visit: the person links the first 4 digits of their CPF to their account. */
+export async function savePin(_: FormMsg, fd: FormData): Promise<FormMsg> {
+  const me = await currentParticipant();
+  if (!me) return { error: "Sessão expirada, entra de novo com seu link." };
+  const pin = String(fd.get("pin") ?? "").trim();
+  if (!isPin(pin)) return { error: "Digita só os 4 primeiros números do CPF." };
+  if (pin !== String(fd.get("confirm") ?? "").trim()) return { error: "Os dois campos não estão iguais." };
+  await setPin(me.id, pin);
+  revalidatePath("/votar", "layout");
+  return { ok: "Pronto!" };
 }
 
 export async function logout() {

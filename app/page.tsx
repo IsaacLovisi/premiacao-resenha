@@ -23,8 +23,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
       </span>
       <h1 style={{ fontSize: "2.2rem", marginTop: 20 }}>Premiação da Resenha</h1>
       <p className="help" style={{ fontSize: "1.05rem", marginTop: 10 }}>
-        O jeito mais fácil de entrar é pelo link que o organizador te mandou no privado. Se preferir, digite seu código
-        abaixo.
+        Na primeira vez, entra pelo link que o organizador te mandou no privado. Depois, é só usar seu nome e os 4
+        primeiros números do seu CPF.
       </p>
       <div style={{ marginTop: 24 }}>
         <LoginForm />
