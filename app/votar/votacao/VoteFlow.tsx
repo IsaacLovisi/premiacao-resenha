@@ -22,12 +22,14 @@ export default function VoteFlow({
   people,
   initialVotes,
   start,
+  deadline,
 }: {
   cats: FlowCategory[];
   options: Record<string, VoteOption[]>;
   people: PersonRef[];
   initialVotes: VoteBallot;
   start: number; // -1 shows "how it works" first
+  deadline?: { at: number; label: string };
 }) {
   const [index, setIndex] = useState(start);
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
@@ -95,7 +97,7 @@ export default function VoteFlow({
   if (!cat)
     return (
       <main className="container">
-        <FlowTop cats={cats} index={cats.length} isDone={(id) => !!votes[id]} onJump={go} />
+        <FlowTop cats={cats} index={cats.length} isDone={(id) => !!votes[id]} onJump={go} deadline={deadline} />
         <div className={`screen-in${dir === "back" ? " reverse" : ""}`}>
           <h1 style={{ marginTop: 16 }}>{done === cats.length ? "Votos enviados!" : "Chegou ao fim da lista"}</h1>
           <p className="help" style={{ fontSize: "1rem" }}>
@@ -135,7 +137,7 @@ export default function VoteFlow({
   const current = votes[cat.id];
   return (
     <main className="container">
-      <FlowTop cats={cats} index={index} isDone={(id) => !!votes[id]} onJump={go} />
+      <FlowTop cats={cats} index={index} isDone={(id) => !!votes[id]} onJump={go} deadline={deadline} />
       <div className={`screen-in${dir === "back" ? " reverse" : ""}`} key={cat.id}>
         <CategoryHero
           cat={cat}

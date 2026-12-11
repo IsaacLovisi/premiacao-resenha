@@ -16,6 +16,7 @@ import { IconArrowRight, IconCheck, IconTrophy } from "../components/Icons";
 import { Avatar, AvatarStack } from "../components/People";
 import PinSetup from "./PinSetup";
 import ProfileCard from "./ProfileCard";
+import Countdown from "../components/Countdown";
 import { LogoutButton, RememberMe } from "../Remember";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export default async function Hub() {
   const me = await currentParticipant();
   if (!me) redirect("/");
   if (!me.pin) return <PinSetup firstName={me.name.split(/\s+/)[0]} fullName={me.name} />;
-  const [{ phase }, allCats, people, noms, votes, finalists] = await Promise.all([
+  const [{ phase, schedule = {} }, allCats, people, noms, votes, finalists] = await Promise.all([
     getSettings(),
     getCategories(),
     getPeopleRefs(),
@@ -106,6 +107,9 @@ export default async function Hub() {
       <section className="task">
         <h1>{task[phase].title}</h1>
         <p>{task[phase].text}</p>
+        {phase === "indicacoes" && schedule.indicacoesAte && <Countdown at={schedule.indicacoesAte} label="Indicações fecham" />}
+        {phase === "curadoria" && schedule.votacaoAbre && <Countdown at={schedule.votacaoAbre} label="Votação abre" />}
+        {phase === "votacao" && schedule.votacaoAte && <Countdown at={schedule.votacaoAte} label="Votação fecha" />}
         {(nominating || voting) && (
           <>
             <div className="row" style={{ justifyContent: "space-between", margin: "18px 0 8px" }}>

@@ -45,8 +45,16 @@ export interface Finalist {
   story: string;
   media?: Media[];
 }
+// Optional deadlines set by the organizer (ms since epoch). When one passes, the app moves to the next
+// stage by itself (see autoAdvance); the organizer can still move stages by hand at any time.
+export interface Schedule {
+  indicacoesAte?: number; // nominations close → stories are built for review
+  votacaoAbre?: number; // voting opens
+  votacaoAte?: number; // voting closes → results are frozen
+}
 export interface Settings {
   phase: Phase;
+  schedule?: Schedule;
 }
 
 export const PHASE_LABEL: Record<Phase, string> = {
@@ -64,6 +72,7 @@ const K = {
   categories: "categories",
   participants: "participants",
   photos: "photos",
+  version: "version",
   pinTries: "pinTries",
   sounds: "sounds",
   nominations: "nominations",
@@ -75,11 +84,55 @@ const K = {
 
 /* ---------- settings ---------- */
 
+/* ---------- live updates ---------- */
+
+// A number that changes whenever something people can see changes (stories, people, stages…).
+// Open pages poll it cheaply and only re-render when it moved. Votes don't touch it: they're secret.
+export async function getVersion() {
+  return (await db().get<{ v: number }>(K.version))?.v ?? 0;
+}
+export async function bumpVersion() {
+  await db().set(K.version, { v: Date.now() });
+}
+
 export async function getSettings(): Promise<Settings> {
-  return { phase: "indicacoes", ...(await db().get<Settings>(K.settings)) };
+  return autoAdvance({ phase: "indicacoes", ...(await db().get<Settings>(K.settings)) });
 }
 export async function updateSettings(patch: Partial<Settings>) {
   await db().set(K.settings, { ...(await getSettings()), ...patch });
+  await bumpVersion();
+}
+
+// Applies any deadline that has passed. Runs on every settings read, so it fires the first time anyone
+// (a participant's page polling, the organizer, the TV) touches the app after the time. Each deadline is
+// consumed when it fires, so going back to a stage by hand doesn't re-close it.
+async function autoAdvance(s: Settings): Promise<Settings> {
+  const sch = { ...s.schedule };
+  const now = Date.now();
+  let phase = s.phase;
+  let freeze = false;
+  if (phase === "indicacoes" && sch.indicacoesAte && now >= sch.indicacoesAte) {
+    const [cats, people, noms] = await Promise.all([getCategories(), getParticipants(), getAllNominations()]);
+    await saveFinalists(computeFinalists(cats, people, noms));
+    phase = "curadoria";
+    delete sch.indicacoesAte;
+  }
+  if (phase === "curadoria" && sch.votacaoAbre && now >= sch.votacaoAbre) {
+    await clearResults();
+    phase = "votacao";
+    delete sch.votacaoAbre;
+  }
+  if (phase === "votacao" && sch.votacaoAte && now >= sch.votacaoAte) {
+    phase = "encerrado";
+    freeze = true;
+    delete sch.votacaoAte;
+  }
+  if (phase === s.phase && Object.keys(sch).length === Object.keys(s.schedule ?? {}).length) return s;
+  const next = { ...s, phase, schedule: sch };
+  await db().set(K.settings, next);
+  if (freeze) await freezeResults();
+  await bumpVersion();
+  return next;
 }
 
 /* ---------- categories ---------- */
@@ -89,6 +142,7 @@ export async function getCategories(): Promise<Category[]> {
 }
 export async function saveCategories(cats: Category[]) {
   await db().set(K.categories, cats);
+  await bumpVersion();
 }
 
 /* ---------- participants & photos ---------- */
@@ -177,6 +231,7 @@ export async function addParticipants(names: string[]) {
     const p: Participant = { id: randomUUID().slice(0, 8), name, code };
     await db().hset(K.participants, p.id, p);
   }
+  await bumpVersion();
 }
 
 export async function removeParticipant(id: string) {
@@ -188,6 +243,7 @@ export async function removeParticipant(id: string) {
     db().hdel(K.votes, id),
     db().hdel(K.voteTimes, id),
   ]);
+  await bumpVersion();
 }
 
 /** Renames a participant; returns an error message, or null when it worked. */
@@ -200,6 +256,7 @@ export async function renameParticipant(participantId: string, raw: string) {
   if (all.some((p) => p.id !== participantId && p.name.toLowerCase() === name.toLowerCase()))
     return "Já tem alguém com esse nome.";
   await db().hset(K.participants, participantId, { ...me, name });
+  await bumpVersion();
   return null;
 }
 
@@ -208,6 +265,7 @@ export async function setPhoto(participantId: string, dataUrl: string) {
   if (!p) return;
   await db().hset(K.photos, participantId, { data: dataUrl });
   await db().hset(K.participants, participantId, { ...p, photo: Date.now() });
+  await bumpVersion();
 }
 
 export const isValidPhoto = (dataUrl: string) =>
@@ -267,6 +325,7 @@ export async function setMyNomination(participantId: string, catId: string, nom:
   if (nom) ballot[catId] = nom;
   else delete ballot[catId];
   await db().hset(K.nominations, participantId, ballot);
+  await bumpVersion();
 }
 export async function getAllVotes() {
   return db().hgetall<VoteBallot>(K.votes);
@@ -305,6 +364,7 @@ export async function getFinalists(): Promise<Record<string, Finalist[]>> {
 }
 export async function saveFinalists(f: Record<string, Finalist[]>) {
   await db().set(K.finalists, f);
+  await bumpVersion();
 }
 
 export const cleanStory = (s: string) => s.replace(/\r\n/g, "\n").trim().slice(0, MAX_STORY);

@@ -34,6 +34,12 @@ Por isso **todo arquivo é comprimido no próprio aparelho antes de subir**: fot
 aceitar uploads perto de 1 GB, e "Apagar indicações e votos" também apaga as mídias das histórias. Em `/admin` → **Avançado** tem o medidor de espaço e o botão "Limpar mídias não usadas".
 
 O painel `/admin` guia cada etapa: mostra em qual você está, o que falta e um botão pra avançar.
+Em **Prazos automáticos** dá pra marcar data e hora pra as indicações fecharem e a votação abrir/fechar: na hora o app
+muda de etapa sozinho e a galera vê a contagem regressiva. Avançar/voltar na mão continua valendo (prazos que já
+passaram são descartados ao mudar na mão).
+
+As páginas se atualizam sozinhas: a cada 30 s (só com a aba aberta) elas consultam um número de versão
+(`/api/versao`, duas leituras no Redis) e só recarregam os dados quando algo mudou.
 
 ## Deploy no Vercel
 

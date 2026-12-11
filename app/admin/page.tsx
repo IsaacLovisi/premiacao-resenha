@@ -42,6 +42,7 @@ import {
   uploadPhotoFor,
   uploadSound,
 } from "./actions";
+import ScheduleCard from "./ScheduleCard";
 import { AdminLogin, ConfirmButton, CopyButton, SoundUpload } from "./ui";
 
 export const dynamic = "force-dynamic";
@@ -145,7 +146,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     );
   }
 
-  const [{ phase }, cats, participants, noms, votes, finalists, results, sounds, uploaded] = await Promise.all([
+  const [{ phase, schedule = {} }, cats, participants, noms, votes, finalists, results, sounds, uploaded] = await Promise.all([
     getSettings(),
     getCategories(),
     getParticipants(),
@@ -362,6 +363,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               </>
             )}
           </section>
+
+          <ScheduleCard phase={phase} schedule={schedule} />
 
           {tracking && participants.length > 0 && (
             <section className="section">

@@ -59,11 +59,27 @@ export async function adminLogout() {
 export async function setPhase(fd: FormData) {
   await guard();
   const phase = str(fd, "phase") as Phase;
-  const current = (await getSettings()).phase;
+  const settings = await getSettings();
+  const current = settings.phase;
+  // Moving by hand drops deadlines that already passed, so they can't instantly undo the move.
+  const now = Date.now();
+  const schedule = Object.fromEntries(Object.entries(settings.schedule ?? {}).filter(([, at]) => at && at > now));
   // Freeze the tally the moment voting closes; reopening voting throws it away.
   if (phase === "encerrado" && current === "votacao") await freezeResults();
   if (phase === "votacao" || phase === "curadoria" || phase === "indicacoes") await clearResults();
-  await updateSettings({ phase });
+  await updateSettings({ phase, schedule });
+  done();
+}
+
+/** Deadlines come from the browser as ms since epoch (converted from the organizer's local time). */
+export async function setSchedule(fd: FormData) {
+  await guard();
+  const at = (k: string) => {
+    const n = Number(str(fd, k));
+    return Number.isFinite(n) && n > 0 ? n : undefined;
+  };
+  const schedule = { indicacoesAte: at("indicacoesAte"), votacaoAbre: at("votacaoAbre"), votacaoAte: at("votacaoAte") };
+  await updateSettings({ schedule: Object.fromEntries(Object.entries(schedule).filter(([, v]) => v)) });
   done();
 }
 

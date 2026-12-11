@@ -10,7 +10,9 @@ export default async function Indicar({ searchParams }: { searchParams: Promise<
   const me = await currentParticipant();
   if (!me) redirect("/");
   if (!me.pin) redirect("/votar"); // first visit: create the name + CPF digits access first
-  if ((await getSettings()).phase !== "indicacoes") redirect("/votar");
+  const settings = await getSettings();
+  if (settings.phase !== "indicacoes") redirect("/votar");
+  const closes = settings.schedule?.indicacoesAte;
 
   const [cats, participants, noms] = await Promise.all([getCategories(), getParticipants(), getAllNominations()]);
   const mine = noms[me.id] ?? {};
@@ -42,6 +44,7 @@ export default async function Indicar({ searchParams }: { searchParams: Promise<
       initialMine={mine}
       start={start}
       blobMode={blobMode()}
+      deadline={closes ? { at: closes, label: "Fecha" } : undefined}
     />
   );
 }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Countdown from "../components/Countdown";
 import { IconArrowLeft, IconCheck, IconInfo } from "../components/Icons";
 
 export interface FlowCategory {
@@ -16,11 +17,13 @@ export function FlowTop({
   index,
   isDone,
   onJump,
+  deadline,
 }: {
   cats: FlowCategory[];
   index: number;
   isDone: (id: string) => boolean;
   onJump: (i: number) => void;
+  deadline?: { at: number; label: string };
 }) {
   const strip = useRef<HTMLDivElement>(null);
   const done = cats.filter((c) => isDone(c.id)).length;
@@ -56,6 +59,7 @@ export function FlowTop({
           </button>
         ))}
       </div>
+      {deadline && <Countdown at={deadline.at} label={deadline.label} />}
     </div>
   );
 }

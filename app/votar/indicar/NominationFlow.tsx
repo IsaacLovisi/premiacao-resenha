@@ -38,6 +38,7 @@ export default function NominationFlow({
   others,
   initialMine,
   start,
+  deadline,
   blobMode,
 }: {
   cats: FlowCategory[];
@@ -45,6 +46,7 @@ export default function NominationFlow({
   others: Record<string, OtherStory[]>;
   initialMine: NominationBallot;
   start: number; // -1 shows "how it works" first
+  deadline?: { at: number; label: string };
   blobMode: "token" | "oidc" | null;
 }) {
   const [index, setIndex] = useState(start);
@@ -195,7 +197,7 @@ export default function NominationFlow({
     const missing = cats.map((c, i) => ({ c, i })).filter(({ c }) => !mine[c.id]);
     return (
       <main className="container">
-        <FlowTop cats={cats} index={cats.length} isDone={(id) => !!mine[id]} onJump={go} />
+        <FlowTop cats={cats} index={cats.length} isDone={(id) => !!mine[id]} onJump={go} deadline={deadline} />
         <div className={`screen-in${dir === "back" ? " reverse" : ""}`}>
           <h1 style={{ marginTop: 16 }}>{missing.length ? "Chegou ao fim da lista" : "Tudo indicado!"}</h1>
           <p className="help" style={{ fontSize: "1rem" }}>
@@ -254,7 +256,7 @@ export default function NominationFlow({
 
   return (
     <main className="container">
-      <FlowTop cats={cats} index={index} isDone={(id) => !!mine[id]} onJump={go} />
+      <FlowTop cats={cats} index={index} isDone={(id) => !!mine[id]} onJump={go} deadline={deadline} />
       {background > 0 && (
         <div className="bg-upload" role="status">
           <span className="spinner" /> Enviando {background} {background === 1 ? "arquivo" : "arquivos"}… não feche esta página

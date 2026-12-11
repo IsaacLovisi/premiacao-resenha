@@ -17,7 +17,9 @@ export default async function Votacao({ searchParams }: { searchParams: Promise<
   const me = await currentParticipant();
   if (!me) redirect("/");
   if (!me.pin) redirect("/votar"); // first visit: create the name + CPF digits access first
-  if ((await getSettings()).phase !== "votacao") redirect("/votar");
+  const settings = await getSettings();
+  if (settings.phase !== "votacao") redirect("/votar");
+  const closes = settings.schedule?.votacaoAte;
 
   const [allCats, finalists, people, votes] = await Promise.all([
     getCategories(),
@@ -46,5 +48,14 @@ export default async function Votacao({ searchParams }: { searchParams: Promise<
           ? cats.length
           : firstOpen;
 
-  return <VoteFlow cats={cats} options={options} people={people} initialVotes={mine} start={start} />;
+  return (
+    <VoteFlow
+      cats={cats}
+      options={options}
+      people={people}
+      initialVotes={mine}
+      start={start}
+      deadline={closes ? { at: closes, label: "Fecha" } : undefined}
+    />
+  );
 }
