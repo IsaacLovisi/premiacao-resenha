@@ -17,6 +17,7 @@ import {
   getParticipants,
   getSettings,
   isValidPhoto,
+  renameParticipant,
   setMyNomination,
   setMyVote,
   setPhoto,
@@ -36,6 +37,14 @@ export async function login(_: FormMsg, fd: FormData): Promise<FormMsg> {
 export async function logout() {
   (await cookies()).delete(VOTER_COOKIE);
   redirect("/");
+}
+
+export async function renameMe(name: string): Promise<string | null> {
+  const me = await currentParticipant();
+  if (!me) return "Sessão expirada, entra de novo com seu link.";
+  const error = await renameParticipant(me.id, name);
+  if (!error) revalidatePath("/votar", "layout");
+  return error;
 }
 
 export async function uploadMyPhoto(dataUrl: string) {

@@ -2621,3 +2621,129 @@ button.list-row:hover {
 @keyframes fx-glam {
   50% { text-shadow: 0 0 0.2em #fff, 0 0 0.5em #ffd3e4; transform: translateY(-0.05em) scale(1.06); }
 }
+
+/* ---------- Photo cropper ---------- */
+
+.crop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(20, 18, 16, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: fade 0.2s both;
+}
+
+.crop-card {
+  background: var(--bg);
+  border-radius: var(--r-lg);
+  padding: 20px;
+  width: 100%;
+  max-width: 340px;
+  box-shadow: var(--shadow);
+}
+
+.crop-view {
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: #111;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.crop-view:active {
+  cursor: grabbing;
+}
+
+.crop-view img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* the round area that will become the avatar; outside it is dimmed */
+.crop-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 999px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+}
+
+/* ---------- Admin: participant rows stack their buttons on phones ---------- */
+
+.person-row {
+  flex-wrap: wrap;
+}
+
+.person-row .grow {
+  flex: 1 1 160px;
+}
+
+.person-row .meta {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .person-row .person-actions {
+    flex: 1 1 100%;
+    padding-left: 52px;
+  }
+}
+
+/* ---------- Participant hub: who is taking part ---------- */
+
+.people-card > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+}
+
+.people-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.people-card > summary::after {
+  content: "›";
+  font-size: 1.4rem;
+  color: var(--muted);
+  transition: transform 0.2s;
+  margin-left: -4px;
+}
+
+.people-card[open] > summary::after {
+  transform: rotate(90deg);
+}
+
+.people-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 16px 8px;
+  margin-top: 16px;
+}
+
+.people-grid .person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.people-grid .person .ellipsis {
+  max-width: 100%;
+  text-align: center;
+}

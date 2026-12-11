@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "crypto";
 import { db } from "./store";
-import { MAX_MEDIA, MAX_STORY } from "./constants";
+import { MAX_MEDIA, MAX_NAME, MAX_STORY } from "./constants";
 import { DEFAULT_CATEGORIES } from "./defaults";
 import { nominationKey } from "./keys";
 
@@ -133,6 +133,19 @@ export async function removeParticipant(id: string) {
     db().hdel(K.votes, id),
     db().hdel(K.voteTimes, id),
   ]);
+}
+
+/** Renames a participant; returns an error message, or null when it worked. */
+export async function renameParticipant(participantId: string, raw: string) {
+  const name = raw.replace(/\s+/g, " ").trim().slice(0, MAX_NAME);
+  if (!name) return "Escreve um nome.";
+  const all = await getParticipants();
+  const me = all.find((p) => p.id === participantId);
+  if (!me) return "Participante não encontrado.";
+  if (all.some((p) => p.id !== participantId && p.name.toLowerCase() === name.toLowerCase()))
+    return "Já tem alguém com esse nome.";
+  await db().hset(K.participants, participantId, { ...me, name });
+  return null;
 }
 
 export async function setPhoto(participantId: string, dataUrl: string) {

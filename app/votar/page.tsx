@@ -11,10 +11,10 @@ import {
   getSettings,
   toRef,
 } from "@/lib/data";
-import { logout, uploadMyPhoto } from "../actions";
+import { logout } from "../actions";
 import { IconArrowRight, IconCheck, IconTrophy } from "../components/Icons";
 import { Avatar, AvatarStack } from "../components/People";
-import PhotoUpload from "../components/PhotoUpload";
+import ProfileCard from "./ProfileCard";
 
 export const dynamic = "force-dynamic";
 
@@ -137,14 +137,25 @@ export default async function Hub() {
         )}
       </section>
 
-      <div className="card" style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 16 }}>
-        <Avatar person={toRef(me)} size={52} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <strong>{me.photo ? "Sua foto" : "Coloque sua foto"}</strong>
-          <div className="muted small">Ela aparece junto das histórias e na TV.</div>
+      <ProfileCard me={toRef(me)} />
+
+      <details className="card people-card">
+        <summary>
+          <span>Quem está na premiação</span>
+          <span className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+            <AvatarStack people={people.slice(0, 5)} size={26} />
+            <span className="muted small">{people.length}</span>
+          </span>
+        </summary>
+        <div className="people-grid">
+          {people.map((p) => (
+            <div key={p.id} className="person">
+              <Avatar person={p} size={56} />
+              <span className="ellipsis">{p.id === me.id ? `${p.name} (você)` : p.name}</span>
+            </div>
+          ))}
         </div>
-        <PhotoUpload action={uploadMyPhoto} label={me.photo ? "Trocar" : "Enviar foto"} />
-      </div>
+      </details>
 
       {(nominating || voting) && (
         <div className="section">

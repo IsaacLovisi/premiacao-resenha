@@ -426,16 +426,16 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               </p>
               <div className="list">
                 {participants.map((p) => (
-                  <div key={p.id} className="list-row" style={{ flexWrap: "wrap" }}>
+                  <div key={p.id} className="list-row person-row">
                     <Avatar person={toRef(p)} size={40} />
                     <span className="grow">
                       <strong>{p.name}</strong>
-                      <div className="muted small">
+                      <div className="muted small meta">
                         Código <code>{p.code}</code>
                         {!p.photo && " · sem foto"}
                       </div>
                     </span>
-                    <span className="row" style={{ gap: 6 }}>
+                    <span className="row person-actions" style={{ gap: 6 }}>
                       <CopyButton text={linkOf(p)} label="Copiar link" />
                       <PhotoUpload action={uploadPhotoFor.bind(null, p.id)} label={p.photo ? "Trocar foto" : "Pôr foto"} />
                       <form action={deletePerson}>
