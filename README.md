@@ -24,8 +24,10 @@ carrossel (fotos passam a cada 5 s, vídeos tocam inteiros; ↑/↓ troca manual
 ## Limites de fotos e vídeos
 
 O Vercel Blob grátis guarda **1 GB** e permite **10 GB de visualizações por mês**; se passar, trava por 30 dias.
-Por isso: vídeos até **40 MB e 90 segundos**, fotos reduzidas no celular (~300 KB), e o app para de aceitar
-uploads perto de 1 GB. Em `/admin` → **Avançado** tem o medidor de espaço e o botão "Limpar mídias não usadas".
+Por isso **todo arquivo é comprimido no próprio aparelho antes de subir**: fotos para no máximo 1920px em JPEG
+(~300–700 KB) e vídeos para 720p H.264 a ~2,2 Mbps (~17 MB por minuto, áudio original preservado), via WebCodecs
+([Mediabunny](https://mediabunny.dev)). Vídeos têm até 90 s e, depois de comprimidos, até 40 MB. O app para de
+aceitar uploads perto de 1 GB, e "Apagar indicações e votos" também apaga as mídias das histórias. Em `/admin` → **Avançado** tem o medidor de espaço e o botão "Limpar mídias não usadas".
 
 O painel `/admin` guia cada etapa: mostra em qual você está, o que falta e um botão pra avançar.
 

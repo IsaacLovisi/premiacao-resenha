@@ -209,5 +209,9 @@ export async function removeSound(fd: FormData) {
 export async function resetAll() {
   await guard();
   await resetEverything();
+  // The stories are gone, so their photos and videos are too (frees the 1 GB Blob).
+  const { deleteUnusedMedia } = await import("@/lib/blob");
+  const { referencedMediaUrls } = await import("@/lib/data");
+  await deleteUnusedMedia(await referencedMediaUrls());
   done();
 }

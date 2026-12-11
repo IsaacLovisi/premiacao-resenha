@@ -1,20 +1,10 @@
 import { upload, uploadPresigned } from "@vercel/blob/client";
 import { MAX_VIDEO_MB, MAX_VIDEO_SECONDS } from "@/lib/constants";
 import type { Media } from "@/lib/data";
+import { compressPhoto, compressVideo } from "./compress";
 
-const MAX_IMAGE_SIDE = 1600;
-
-// Shrinks photos before upload so a phone picture doesn't cost 8MB.
-async function shrinkImage(file: File): Promise<Blob> {
-  if (file.type === "image/gif") return file;
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bmp.width, bmp.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bmp.width * scale);
-  canvas.height = Math.round(bmp.height * scale);
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("encode"))), "image/jpeg", 0.85));
-}
+// Biggest original we'll even try to compress (a phone's 4K minute is ~400 MB).
+const MAX_ORIGINAL_VIDEO_MB = 800;
 
 function videoSeconds(file: File): Promise<number> {
   return new Promise((resolve) => {
@@ -24,24 +14,42 @@ function videoSeconds(file: File): Promise<number> {
       URL.revokeObjectURL(v.src);
       resolve(Number.isFinite(v.duration) ? v.duration : 0);
     };
-    v.onerror = () => resolve(0); // unknown format: let the size limit decide
+    v.onerror = () => resolve(0); // unknown format: the size limit still applies after compression
     v.src = URL.createObjectURL(file);
   });
 }
 
+/**
+ * Compresses (always) and uploads one photo or video. Progress: videos spend 0–70% compressing and
+ * 70–100% uploading; photos compress instantly.
+ */
 export async function uploadMedia(
   file: File,
   blobMode: "token" | "oidc" | null,
   onProgress?: (pct: number) => void,
 ): Promise<Media> {
   const kind = file.type.startsWith("video/") ? "video" : "image";
-  if (kind === "video" && file.size > MAX_VIDEO_MB * 1024 * 1024)
-    throw new Error(`Vídeo muito grande (máx. ${MAX_VIDEO_MB} MB). Corta um trecho menor.`);
-  if (kind === "video" && (await videoSeconds(file)) > MAX_VIDEO_SECONDS)
-    throw new Error(`Vídeo muito longo (máx. ${MAX_VIDEO_SECONDS} segundos). Corta um trecho menor.`);
-  // Formats the browser can't decode (e.g. some HEIC/SVG) are uploaded as they are.
-  const body = kind === "image" ? await shrinkImage(file).catch(() => file) : file;
-  const ext = kind === "image" && body !== file ? "jpg" : (file.name.split(".").pop() ?? "bin");
+  let body: Blob;
+  let share = 0; // how much of the bar compression took
+
+  if (kind === "video") {
+    if (file.size > MAX_ORIGINAL_VIDEO_MB * 1024 * 1024)
+      throw new Error("Vídeo grande demais pra processar. Corta um trecho menor.");
+    if ((await videoSeconds(file)) > MAX_VIDEO_SECONDS)
+      throw new Error(`Vídeo muito longo (máx. ${MAX_VIDEO_SECONDS} segundos). Corta um trecho menor.`);
+    share = 70;
+    body = (await compressVideo(file, (p) => onProgress?.(p * 0.7))) ?? file;
+    if (body.size > MAX_VIDEO_MB * 1024 * 1024)
+      throw new Error(
+        body === file
+          ? `Esse aparelho não conseguiu comprimir o vídeo e ele passa de ${MAX_VIDEO_MB} MB. Corta um trecho menor.`
+          : `Mesmo comprimido o vídeo passou de ${MAX_VIDEO_MB} MB. Corta um trecho menor.`,
+      );
+  } else {
+    body = await compressPhoto(file);
+  }
+  const ext = body.type === "video/mp4" ? "mp4" : body.type === "image/jpeg" ? "jpg" : (file.name.split(".").pop() ?? "bin");
+  const progress = (pct: number) => onProgress?.(share + (pct * (100 - share)) / 100);
 
   if (blobMode) {
     const send = blobMode === "oidc" ? uploadPresigned : upload;
@@ -49,7 +57,7 @@ export async function uploadMedia(
       access: "public",
       handleUploadUrl: "/api/upload",
       contentType: body.type || file.type,
-      onUploadProgress: (e) => onProgress?.(e.percentage),
+      onUploadProgress: (e) => progress(e.percentage),
     });
     return { url: blob.url, kind };
   }
@@ -59,6 +67,6 @@ export async function uploadMedia(
     body,
   });
   if (!res.ok) throw new Error("Falha no upload");
-  onProgress?.(100);
+  progress(100);
   return { url: (await res.json()).url, kind };
 }

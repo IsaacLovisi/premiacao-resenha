@@ -625,8 +625,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </div>
           <h2>Começar do zero</h2>
           <p className="help" style={{ marginBottom: 12 }}>
-            Apaga todas as indicações, votos e o resultado guardado, e volta para a etapa 1. Participantes, fotos e
-            categorias continuam. Útil depois de testar.
+            Apaga todas as indicações, votos, o resultado guardado e as fotos e vídeos das histórias, e volta para a
+            etapa 1. Participantes, fotos de perfil e categorias continuam. Útil depois de testar.
           </p>
           <form action={resetAll}>
             <ConfirmButton className="btn danger" message="Apagar TODAS as indicações, votos e resultados? Não tem volta.">
