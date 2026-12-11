@@ -1,11 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
-import { savePin } from "../actions";
+import { logout, savePin } from "../actions";
+import { LogoutButton } from "../Remember";
 import { IconTrophy } from "../components/Icons";
 
 // First visit: link the first 4 CPF digits to the account, so name + digits work as a login later.
-export default function PinSetup({ firstName }: { firstName: string }) {
+export default function PinSetup({ firstName, fullName }: { firstName: string; fullName: string }) {
   const [msg, action, pending] = useActionState(savePin, null);
   const digits = {
     type: "password",
@@ -44,6 +45,14 @@ export default function PinSetup({ firstName }: { firstName: string }) {
       <p className="muted small" style={{ marginTop: 16 }}>
         Os números não ficam guardados como texto: o app só guarda uma versão embaralhada pra conferir no login.
       </p>
+      {/* Opened someone else's link by mistake: get out without creating anything on their account. */}
+      <div className="card soft" style={{ marginTop: 28 }}>
+        <strong>Não é {fullName}?</strong>
+        <p className="help" style={{ margin: "4px 0 12px" }}>
+          Esse link é de outra pessoa. Sai daqui e entra com o seu.
+        </p>
+        <LogoutButton action={logout} label="Sair e voltar pro login" className="btn secondary block" />
+      </div>
     </main>
   );
 }

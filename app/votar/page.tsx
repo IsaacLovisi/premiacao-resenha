@@ -25,7 +25,7 @@ const STEP_OF: Record<Phase, number> = { indicacoes: 0, curadoria: 1, votacao: 1
 export default async function Hub() {
   const me = await currentParticipant();
   if (!me) redirect("/");
-  if (!me.pin) return <PinSetup firstName={me.name.split(/\s+/)[0]} />;
+  if (!me.pin) return <PinSetup firstName={me.name.split(/\s+/)[0]} fullName={me.name} />;
   const [{ phase }, allCats, people, noms, votes, finalists] = await Promise.all([
     getSettings(),
     getCategories(),

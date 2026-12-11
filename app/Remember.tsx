@@ -49,10 +49,18 @@ export function AutoLogin({ rejected }: { rejected: boolean }) {
 }
 
 /** "Sair" also forgets the saved code, so logging out really logs out. */
-export function LogoutButton({ action }: { action: () => Promise<void> }) {
+export function LogoutButton({
+  action,
+  label = "Sair",
+  className = "btn text sm",
+}: {
+  action: () => Promise<void>;
+  label?: string;
+  className?: string;
+}) {
   return (
     <form action={action} onSubmit={() => write(null)}>
-      <button className="btn text sm">Sair</button>
+      <button className={className}>{label}</button>
     </form>
   );
 }
