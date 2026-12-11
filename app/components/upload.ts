@@ -58,6 +58,8 @@ export async function uploadMedia(
       handleUploadUrl: "/api/upload",
       contentType: body.type || file.type,
       onUploadProgress: (e) => progress(e.percentage),
+      // Big files go up in parallel parts: faster, and a dropped chunk is retried instead of restarting.
+      multipart: body.size > 8 * 1024 * 1024,
     });
     return { url: blob.url, kind };
   }

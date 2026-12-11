@@ -2,7 +2,7 @@ import { type HandleUploadBody, handleUpload, handleUploadPresigned } from "@ver
 import { issueSignedToken } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { currentParticipant, isAdmin } from "@/lib/auth";
-import { blobUsage } from "@/lib/blob";
+import { cachedBlobUsage } from "@/lib/blob";
 import { BLOB_SAFE_BYTES, MAX_VIDEO_MB } from "@/lib/constants";
 
 const allowedContentTypes = ["image/*", "video/*"];
@@ -11,7 +11,7 @@ const maximumSizeInBytes = MAX_VIDEO_MB * 1024 * 1024;
 async function authorize() {
   if (!(await currentParticipant()) && !(await isAdmin())) throw new Error("Não autorizado");
   // Stop before the free 1 GB fills up: past it, Vercel locks the whole store for 30 days.
-  const usage = await blobUsage();
+  const usage = await cachedBlobUsage();
   if (usage && usage.bytes + maximumSizeInBytes > BLOB_SAFE_BYTES)
     throw new Error("O espaço para fotos e vídeos acabou. Avise o organizador.");
 }
