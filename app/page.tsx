@@ -3,13 +3,21 @@ import { redirect } from "next/navigation";
 import { currentParticipant } from "@/lib/auth";
 import { IconTrophy } from "./components/Icons";
 import LoginForm from "./LoginForm";
+import { AutoLogin } from "./Remember";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ codigo?: string }> }) {
   if (await currentParticipant()) redirect("/votar");
+  const rejected = (await searchParams).codigo === "invalido";
   return (
     <main className="container" style={{ paddingTop: "12vh" }}>
+      <AutoLogin rejected={rejected} />
+      {rejected && (
+        <div className="msg err" style={{ marginBottom: 20 }}>
+          Esse código não vale mais. Pede o link de novo pro organizador.
+        </div>
+      )}
       <span className="medal" style={{ width: 56, height: 56 }}>
         <IconTrophy size={28} />
       </span>

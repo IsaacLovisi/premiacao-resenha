@@ -15,6 +15,7 @@ import { logout } from "../actions";
 import { IconArrowRight, IconCheck, IconTrophy } from "../components/Icons";
 import { Avatar, AvatarStack } from "../components/People";
 import ProfileCard from "./ProfileCard";
+import { LogoutButton, RememberMe } from "../Remember";
 
 export const dynamic = "force-dynamic";
 
@@ -83,9 +84,8 @@ export default async function Hub() {
           </span>
           Premiação da Resenha
         </span>
-        <form action={logout}>
-          <button className="btn text sm">Sair</button>
-        </form>
+        <LogoutButton action={logout} />
+        <RememberMe code={me.code} />
       </div>
 
       <h1 style={{ marginTop: 12 }}>Oi, {me.name.split(/\s+/)[0]}!</h1>
