@@ -23,10 +23,12 @@ function videoSeconds(file: File): Promise<number> {
  * Compresses (always) and uploads one photo or video. Progress: videos spend 0–70% compressing and
  * 70–100% uploading; photos compress instantly.
  */
+export type UploadStage = "compressing" | "sending";
+
 export async function uploadMedia(
   file: File,
   blobMode: "token" | "oidc" | null,
-  onProgress?: (pct: number) => void,
+  onProgress?: (pct: number, stage: UploadStage) => void,
 ): Promise<Media> {
   const kind = file.type.startsWith("video/") ? "video" : "image";
   let body: Blob;
@@ -38,7 +40,8 @@ export async function uploadMedia(
     if ((await videoSeconds(file)) > MAX_VIDEO_SECONDS)
       throw new Error(`Vídeo muito longo (máx. ${MAX_VIDEO_SECONDS} segundos). Corta um trecho menor.`);
     share = 70;
-    body = (await compressVideo(file, (p) => onProgress?.(p * 0.7))) ?? file;
+    const fitsAsIs = file.size <= MAX_VIDEO_MB * 1024 * 1024;
+    body = (await compressVideo(file, (p) => onProgress?.(p * 0.7, "compressing"), fitsAsIs)) ?? file;
     if (body.size > MAX_VIDEO_MB * 1024 * 1024)
       throw new Error(
         body === file
@@ -49,7 +52,8 @@ export async function uploadMedia(
     body = await compressPhoto(file);
   }
   const ext = body.type === "video/mp4" ? "mp4" : body.type === "image/jpeg" ? "jpg" : (file.name.split(".").pop() ?? "bin");
-  const progress = (pct: number) => onProgress?.(share + (pct * (100 - share)) / 100);
+  const progress = (pct: number) => onProgress?.(share + (pct * (100 - share)) / 100, "sending");
+  progress(0);
 
   if (blobMode) {
     const send = blobMode === "oidc" ? uploadPresigned : upload;

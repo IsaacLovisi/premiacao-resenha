@@ -51,15 +51,26 @@ export async function compressPhoto(file: File): Promise<Blob> {
   return out;
 }
 
+/** Files this small just go up as they are: on 4G/5G that's faster than compressing them. */
+const VIDEO_SKIP_BYTES = 12 * 1024 * 1024;
+/** If compressing looks like it will take longer than this, give up and send the original (when it fits). */
+const VIDEO_MAX_COMPRESS_MS = 30_000;
+
 /**
- * Re-encodes a video to 720p H.264/AAC MP4 with the device's own encoder (WebCodecs, via Mediabunny).
- * Returns null when this browser can't do it (or would have to drop the sound), so the caller can decide.
+ * Re-encodes a video to 720p H.264 MP4 with the device's own encoder (WebCodecs, via Mediabunny),
+ * preferring the phone's hardware video chip. Returns the original file when compressing isn't worth it
+ * (already small/light, or it would take too long and `fitsAsIs`), or null when this browser can't do it.
  */
-export async function compressVideo(file: File, onProgress?: (pct: number) => void): Promise<Blob | null> {
+export async function compressVideo(
+  file: File,
+  onProgress?: (pct: number) => void,
+  fitsAsIs = false,
+): Promise<Blob | null> {
+  if (file.size <= VIDEO_SKIP_BYTES) return file;
   if (typeof VideoEncoder === "undefined") return null;
   const mb = await import("mediabunny");
-  if (!(await mb.canEncodeVideo("avc"))) return null;
   const input = new mb.Input({ source: new mb.BlobSource(file), formats: mb.ALL_FORMATS });
+  let gaveUp = false;
   try {
     const track = await input.getPrimaryVideoTrack();
     if (!track) return null;
@@ -70,25 +81,43 @@ export async function compressVideo(file: File, onProgress?: (pct: number) => vo
       return file;
     const scale = Math.min(1, VIDEO_MAX_SIDE / Math.max(w, h));
     const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+    const size = { width: even(w * scale), height: even(h * scale), bitrate: VIDEO_BITRATE };
+    const hardware = await mb.canEncodeVideo("avc", { ...size, hardwareAcceleration: "prefer-hardware" }).catch(() => false);
+    if (!hardware && !(await mb.canEncodeVideo("avc", size))) return null;
+
     const output = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: "in-memory" }), target: new mb.BufferTarget() });
     const conversion = await mb.Conversion.init({
       input,
       output,
       tracks: "primary",
-      video: { width: even(w * scale), height: even(h * scale), fit: "contain", codec: "avc", bitrate: VIDEO_BITRATE, frameRate: VIDEO_FPS },
+      video: {
+        ...size,
+        fit: "contain",
+        codec: "avc",
+        frameRate: VIDEO_FPS,
+        hardwareAcceleration: hardware ? "prefer-hardware" : "no-preference",
+      },
       // Phone videos already carry AAC: it's copied as is. Only odd codecs get re-encoded.
-      audio: async (track) => (track.codec === "aac" ? {} : { codec: "aac", bitrate: AUDIO_BITRATE }),
+      audio: async (t) => (t.codec === "aac" ? {} : { codec: "aac", bitrate: AUDIO_BITRATE }),
     });
     // Never trade the sound for a smaller file.
     if (!conversion.isValid || conversion.discardedTracks.some((d) => d.track.type === "audio")) return null;
-    conversion.onProgress = (p) => onProgress?.(p * 100);
+    const started = performance.now();
+    conversion.onProgress = (p) => {
+      onProgress?.(p * 100);
+      const elapsed = performance.now() - started;
+      if (fitsAsIs && !gaveUp && elapsed > 4000 && p > 0 && elapsed / p > VIDEO_MAX_COMPRESS_MS) {
+        gaveUp = true;
+        void conversion.cancel();
+      }
+    };
     await conversion.execute();
     const buffer = output.target.buffer;
     if (!buffer) return null;
     const out = new Blob([buffer], { type: "video/mp4" });
     return out.size < file.size ? out : file;
   } catch {
-    return null;
+    return gaveUp ? file : null;
   } finally {
     input.dispose?.();
   }

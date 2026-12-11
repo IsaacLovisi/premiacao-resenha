@@ -9,7 +9,7 @@ import { nominate, restoreNomination, support } from "../../actions";
 import { IconArrowLeft, IconCheck, IconImage, IconPen, IconPlay, IconX } from "../../components/Icons";
 import { Avatar, namesOf } from "../../components/People";
 import { StoryCard, type StoryView, useToast } from "../../components/Story";
-import { uploadMedia } from "../../components/upload";
+import { type UploadStage, uploadMedia } from "../../components/upload";
 import { CategoryHero, type FlowCategory, FlowTop, HowItWorks, Instruction, useCategoryIntro } from "../FlowParts";
 
 export interface OtherStory {
@@ -19,9 +19,18 @@ export interface OtherStory {
   media: Media[];
 }
 
-// `done` resolves with the uploaded media (or null if it failed), so saving never has to wait for it.
-type Upload = { id: string; preview: string; kind: Media["kind"]; pct: number; media?: Media; done?: Promise<Media | null> };
-type Draft = { people: string[]; story: string; uploads: Upload[] };
+// Every attached file lives here (not inside the editor), so a story can be saved, reopened and edited
+// while its files are still compressing/uploading. `done` resolves with the media, or null if it failed.
+type FileItem = {
+  id: string;
+  preview: string;
+  kind: Media["kind"];
+  pct: number;
+  stage?: UploadStage;
+  media?: Media;
+  done: Promise<Media | null>;
+};
+type Draft = { people: string[]; story: string; files: string[] };
 
 export default function NominationFlow({
   cats,
@@ -49,8 +58,76 @@ export default function NominationFlow({
     mineRef.current = mine;
   }, [mine]);
 
-  // Files still uploading after their story was saved. Warn before the tab closes while any are left.
-  const [background, setBackground] = useState(0);
+  const [files, setFiles] = useState<Record<string, FileItem>>({});
+  const filesRef = useRef(files);
+  // Which files belong to each category's saved story (including ones still uploading).
+  const [attached, setAttached] = useState<Record<string, string[]>>({});
+  const attachedRef = useRef(attached);
+  useEffect(() => {
+    filesRef.current = files;
+    attachedRef.current = attached;
+  }, [files, attached]);
+  const watching = useRef(new Set<string>());
+
+  const patchFile = (id: string, patch: Partial<FileItem> | null) =>
+    setFiles((f) => {
+      if (!f[id]) return f;
+      const next = { ...f };
+      if (patch) next[id] = { ...f[id], ...patch };
+      else delete next[id];
+      return next;
+    });
+
+  // Starts compressing + uploading right away; returns the new file ids.
+  function addFiles(list: File[]) {
+    const items = list.map((f): FileItem => {
+      const id = crypto.randomUUID();
+      const done = uploadMedia(f, blobMode, (pct, stage) => patchFile(id, { pct, stage }))
+        .then((media) => {
+          patchFile(id, { media, pct: 100 });
+          return media;
+        })
+        .catch((e: Error) => {
+          patchFile(id, null);
+          toast.show({ text: e.message || "Não deu pra enviar esse arquivo.", error: true });
+          return null;
+        });
+      return { id, preview: URL.createObjectURL(f), kind: f.type.startsWith("video/") ? "video" : "image", pct: 0, done };
+    });
+    setFiles((f) => ({ ...f, ...Object.fromEntries(items.map((i) => [i.id, i])) }));
+    return items.map((i) => i.id);
+  }
+
+  // Media that is already saved (from the server, or copied from another story) as ready-made items.
+  function itemsFor(media: Media[] = []) {
+    const items = media.map((m): FileItem => ({ id: m.url, preview: m.url, kind: m.kind, pct: 100, media: m, done: Promise.resolve(m) }));
+    setFiles((f) => ({ ...f, ...Object.fromEntries(items.map((i) => [i.id, i])) }));
+    return items.map((i) => i.id);
+  }
+
+  // When a file of a saved story finishes, re-save that story with every file it still has attached.
+  function watch(c: FlowCategory, item: FileItem) {
+    const tag = `${c.id}|${item.id}`;
+    if (watching.current.has(tag)) return;
+    watching.current.add(tag);
+    item.done.then(async (media) => {
+      watching.current.delete(tag);
+      const ids = attachedRef.current[c.id];
+      const current = mineRef.current[c.id];
+      if (!media || !ids?.includes(item.id) || !current) return;
+      const all = ids
+        .map((id) => (id === item.id ? media : filesRef.current[id]?.media))
+        .filter((m): m is Media => !!m)
+        .slice(0, MAX_MEDIA);
+      const next = { ...current, media: all };
+      setMine((m) => withNomination(m, c.id, next));
+      const r = await nominate(c.id, { people: next.people, story: next.story, media: all });
+      if (!r.ok) toast.show({ text: `Não deu pra anexar a mídia em ${c.name}.`, error: true });
+    });
+  }
+
+  // Files of saved stories that are still on their way. Warn before the tab closes while any are left.
+  const background = new Set(Object.values(attached).flat().filter((id) => files[id] && !files[id].media)).size;
   useEffect(() => {
     if (!background) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -58,21 +135,6 @@ export default function NominationFlow({
     return () => window.removeEventListener("beforeunload", warn);
   }, [background]);
 
-  // When the remaining uploads of a saved story finish, attach them to it — unless it was replaced meanwhile.
-  function finishInBackground(c: FlowCategory, saved: Nomination, pending: Upload[]) {
-    setBackground((n) => n + pending.length);
-    Promise.all(pending.map((u) => u.done!)).then(async (results) => {
-      setBackground((n) => n - pending.length);
-      const extra = results.filter((m): m is Media => !!m);
-      const current = mineRef.current[c.id];
-      if (!extra.length || !current || nominationKey(current.people, current.story) !== nominationKey(saved.people, saved.story))
-        return;
-      const next = { ...current, media: [...(current.media ?? []), ...extra].slice(0, MAX_MEDIA) };
-      setMine((m) => withNomination(m, c.id, next));
-      const r = await nominate(c.id, { people: next.people, story: next.story, media: next.media });
-      if (!r.ok) toast.show({ text: `Não deu pra anexar a mídia em ${c.name}.`, error: true });
-    });
-  }
   const byId = new Map(people.map((p) => [p.id, p]));
   const view = (s: { people: string[]; story: string; media?: Media[] }): StoryView => ({
     people: s.people.map((id) => byId.get(id)).filter((p): p is PersonRef => !!p),
@@ -177,6 +239,7 @@ export default function NominationFlow({
   const myIsOwn = my && !list.some((s) => s.key === myKey);
 
   const choose = (s: OtherStory) => {
+    setAttached((a) => ({ ...a, [cat.id]: [] }));
     go(index + 1);
     save(cat, index, { people: s.people, story: s.story, media: s.media }, () => support(cat.id, s.key));
   };
@@ -185,10 +248,8 @@ export default function NominationFlow({
     setDraft({
       people: fromMine && my ? my.people : [],
       story: fromMine && my ? my.story : "",
-      uploads:
-        fromMine && my
-          ? (my.media ?? []).map((m) => ({ id: m.url, preview: m.url, kind: m.kind, pct: 100, media: m }))
-          : [],
+      // Reopening shows every file of the saved story, including those still uploading.
+      files: fromMine && my ? (attached[cat.id] ?? itemsFor(my.media)) : [],
     });
 
   return (
@@ -224,7 +285,10 @@ export default function NominationFlow({
                 </button>
                 <button
                   className="btn text sm"
-                  onClick={() => save(cat, index, null, () => restoreNomination(cat.id, null))}
+                  onClick={() => {
+                    setAttached((a) => ({ ...a, [cat.id]: [] }));
+                    save(cat, index, null, () => restoreNomination(cat.id, null));
+                  }}
                 >
                   Remover
                 </button>
@@ -297,17 +361,19 @@ export default function NominationFlow({
           people={people}
           draft={draft}
           setDraft={setDraft}
-          blobMode={blobMode}
+          files={files}
+          onAddFiles={addFiles}
           onError={(text) => toast.show({ text, error: true })}
           onSubmit={(d) => {
-            // Save right away with what's already up; the rest is attached when it finishes.
-            const media = d.uploads.flatMap((u) => (u.media ? [u.media] : []));
-            const pending = d.uploads.filter((u) => !u.media && u.done);
+            // Save right away with what's already up; the rest is attached as each file finishes.
+            const items = d.files.map((id) => files[id]).filter((i): i is FileItem => !!i);
+            const media = items.flatMap((i) => (i.media ? [i.media] : []));
             const saved = { people: d.people, story: d.story, media };
+            setAttached((a) => ({ ...a, [cat.id]: items.map((i) => i.id) }));
             setDraft(null);
             go(index + 1);
             save(cat, index, saved, () => nominate(cat.id, saved));
-            if (pending.length) finishInBackground(cat, saved, pending);
+            items.filter((i) => !i.media).forEach((i) => watch(cat, i));
           }}
         />
       )}
@@ -330,20 +396,23 @@ function WriteStory({
   people,
   draft: d,
   setDraft,
+  files,
+  onAddFiles,
   onSubmit,
   onError,
-  blobMode,
 }: {
   cat: FlowCategory;
   people: PersonRef[];
   draft: Draft;
-  setDraft: (u: Draft | null | ((prev: Draft | null) => Draft | null)) => void;
+  setDraft: (u: Draft | null) => void;
+  files: Record<string, FileItem>;
+  onAddFiles: (list: File[]) => string[];
   onSubmit: (d: Draft) => void;
   onError: (text: string) => void;
-  blobMode: "token" | "oidc" | null;
 }) {
   const file = useRef<HTMLInputElement>(null);
-  const uploading = d.uploads.some((u) => !u.media);
+  const attachedFiles = d.files.map((id) => files[id]).filter((f): f is FileItem => !!f);
+  const uploading = attachedFiles.some((f) => !f.media);
   const chosen = people.filter((p) => d.people.includes(p.id));
   const [query, setQuery] = useState("");
   const fold = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -355,37 +424,11 @@ function WriteStory({
   const toggle = (id: string) =>
     setDraft({ ...d, people: d.people.includes(id) ? d.people.filter((x) => x !== id) : [...d.people, id] });
 
-  const patchUpload = (id: string, patch: Partial<Upload> | null) =>
-    setDraft((prev) =>
-      prev
-        ? {
-            ...prev,
-            uploads: patch
-              ? prev.uploads.map((u) => (u.id === id ? { ...u, ...patch } : u))
-              : prev.uploads.filter((u) => u.id !== id),
-          }
-        : prev,
-    );
-
-  const addFiles = (files: FileList) => {
-    const room = MAX_MEDIA - d.uploads.length;
-    const picked = [...files].slice(0, room);
-    if (files.length > room) onError(`Dá pra anexar até ${MAX_MEDIA} fotos ou vídeos.`);
-    const fresh: Upload[] = picked.map((f) => {
-      const id = crypto.randomUUID();
-      const done = uploadMedia(f, blobMode, (pct) => patchUpload(id, { pct }))
-        .then((media) => {
-          patchUpload(id, { media, pct: 100 });
-          return media;
-        })
-        .catch((e: Error) => {
-          patchUpload(id, null);
-          onError(e.message || "Não deu pra enviar esse arquivo.");
-          return null;
-        });
-      return { id, preview: URL.createObjectURL(f), kind: f.type.startsWith("video/") ? "video" : "image", pct: 0, done };
-    });
-    setDraft({ ...d, uploads: [...d.uploads, ...fresh] });
+  const addFiles = (list: FileList) => {
+    const room = MAX_MEDIA - attachedFiles.length;
+    const picked = [...list].slice(0, room);
+    if (list.length > room) onError(`Dá pra anexar até ${MAX_MEDIA} fotos ou vídeos.`);
+    setDraft({ ...d, files: [...d.files, ...onAddFiles(picked)] });
   };
 
   return (
@@ -459,7 +502,7 @@ function WriteStory({
           </div>
           <p className="field-help">Até {MAX_MEDIA} arquivos. Toque no quadrado pra escolher da galeria.</p>
           <div className="media-strip" style={{ marginTop: 0 }}>
-            {d.uploads.map((u) => (
+            {attachedFiles.map((u) => (
               <div key={u.id} className="media-thumb">
                 {u.kind === "video" ? (
                   <>
@@ -472,13 +515,24 @@ function WriteStory({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={u.preview} alt="" />
                 )}
-                {!u.media && <span className="bar" style={{ width: `${Math.max(8, u.pct)}%` }} />}
-                <button className="remove" onClick={() => patchUpload(u.id, null)} aria-label="Remover">
+                {!u.media && (
+                  <>
+                    <span className="up-label">
+                      {u.stage === "compressing" ? "Comprimindo" : "Enviando"} {Math.round(u.pct)}%
+                    </span>
+                    <span className="bar" style={{ width: `${Math.max(8, u.pct)}%` }} />
+                  </>
+                )}
+                <button
+                  className="remove"
+                  onClick={() => setDraft({ ...d, files: d.files.filter((id) => id !== u.id) })}
+                  aria-label="Remover"
+                >
                   <IconX size={14} />
                 </button>
               </div>
             ))}
-            {d.uploads.length < MAX_MEDIA && (
+            {attachedFiles.length < MAX_MEDIA && (
               <button className="media-add" onClick={() => file.current?.click()}>
                 <IconImage />
                 Adicionar
