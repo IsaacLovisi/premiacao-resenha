@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Phase, Schedule } from "@/lib/data";
+import { longBr, maskDate, maskTime, parseBr, toBr } from "@/lib/brTime";
 import Countdown from "../components/Countdown";
 import { setSchedule } from "./actions";
 
@@ -11,20 +12,21 @@ const ROWS: { key: keyof Schedule; label: string; help: string; after: Phase[] }
   { key: "votacaoAte", label: "Votação fecha", help: "O resultado fica guardado pra cerimônia.", after: ["encerrado", "revelado"] },
 ];
 
-// <input type="datetime-local"> works in the organizer's own time zone; the server gets plain timestamps.
-const toInput = (ms?: number) => {
-  if (!ms) return "";
-  const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000);
-  return d.toISOString().slice(0, 16);
-};
+// Typed as dd/mm/aaaa + hh:mm in Brasília time (the native date picker follows the browser's language,
+// which may be American). The server only ever gets plain timestamps.
+type Field = { date: string; time: string };
+const toField = (ms?: number): Field => (ms ? toBr(ms) : { date: "", time: "" });
+const fieldMs = (f: Field) => parseBr(f.date, f.time);
+const isEmpty = (f: Field) => !f.date && !f.time;
 
 export default function ScheduleCard({ phase, schedule }: { phase: Phase; schedule: Schedule }) {
-  const [values, setValues] = useState(() =>
-    Object.fromEntries(ROWS.map((r) => [r.key, toInput(schedule[r.key])])) as Record<keyof Schedule, string>,
+  const [values, setValues] = useState(
+    () => Object.fromEntries(ROWS.map((r) => [r.key, toField(schedule[r.key])])) as Record<keyof Schedule, Field>,
   );
-  const ms = (v: string) => (v ? String(new Date(v).getTime()) : "");
-  const order = ROWS.map((r) => (values[r.key] ? new Date(values[r.key]).getTime() : null));
+  const set = (key: keyof Schedule, patch: Partial<Field>) => setValues((v) => ({ ...v, [key]: { ...v[key], ...patch } }));
+  const order = ROWS.map((r) => fieldMs(values[r.key]));
   const outOfOrder = order.some((t, i) => t && order.slice(0, i).some((u) => u && u > t));
+  const invalid = ROWS.some((r) => !r.after.includes(phase) && !isEmpty(values[r.key]) && !fieldMs(values[r.key]));
 
   return (
     <form action={setSchedule} className="card">
@@ -43,29 +45,48 @@ export default function ScheduleCard({ phase, schedule }: { phase: Phase; schedu
                 <div className="muted small">{passed ? "Essa etapa já passou." : r.help}</div>
                 {schedule[r.key] && !passed && <Countdown at={schedule[r.key]!} label="Faltam" />}
               </span>
-              <span className="row" style={{ gap: 6, flex: "1 1 220px" }}>
-                <input
-                  type="datetime-local"
-                  value={values[r.key]}
-                  disabled={passed}
-                  onChange={(e) => setValues((v) => ({ ...v, [r.key]: e.target.value }))}
-                  style={{ flex: 1, minWidth: 0 }}
-                  aria-label={r.label}
-                />
-                {values[r.key] && !passed && (
-                  <button type="button" className="btn text sm" onClick={() => setValues((v) => ({ ...v, [r.key]: "" }))}>
-                    Tirar
-                  </button>
+              <span style={{ flex: "1 1 240px" }}>
+                <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="dd/mm/aaaa"
+                    value={values[r.key].date}
+                    disabled={passed}
+                    onChange={(e) => set(r.key, { date: maskDate(e.target.value) })}
+                    style={{ flex: "1 1 120px", minWidth: 0 }}
+                    aria-label={`${r.label}: data`}
+                  />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="hh:mm"
+                    value={values[r.key].time}
+                    disabled={passed}
+                    onChange={(e) => set(r.key, { time: maskTime(e.target.value) })}
+                    style={{ flex: "0 0 84px" }}
+                    aria-label={`${r.label}: hora`}
+                  />
+                  {!isEmpty(values[r.key]) && !passed && (
+                    <button type="button" className="btn text sm" onClick={() => set(r.key, { date: "", time: "" })}>
+                      Tirar
+                    </button>
+                  )}
+                </span>
+                {!passed && !isEmpty(values[r.key]) && (
+                  <span className="small" style={{ display: "block", marginTop: 4, color: fieldMs(values[r.key]) ? "var(--body)" : "var(--danger)" }}>
+                    {fieldMs(values[r.key]) ? `${longBr(fieldMs(values[r.key])!)} (horário de Brasília)` : "Data ou hora inválida (use dd/mm/aaaa e hh:mm)"}
+                  </span>
                 )}
               </span>
-              <input type="hidden" name={r.key} value={passed ? "" : ms(values[r.key])} />
+              <input type="hidden" name={r.key} value={passed ? "" : String(fieldMs(values[r.key]) ?? "")} />
             </div>
           );
         })}
       </div>
       {outOfOrder && <div className="msg err" style={{ marginTop: 12 }}>Os horários estão fora de ordem.</div>}
       <div className="row" style={{ marginTop: 14 }}>
-        <button className="btn" disabled={outOfOrder}>
+        <button className="btn" disabled={outOfOrder || invalid}>
           Salvar prazos
         </button>
       </div>

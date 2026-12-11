@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { shortBr } from "@/lib/brTime";
 
 function left(ms: number) {
   const m = Math.max(0, Math.round(ms / 60000));
@@ -13,8 +14,7 @@ function left(ms: number) {
   return min <= 1 ? "menos de 1 min" : `${min} min`;
 }
 
-export const formatWhen = (at: number) =>
-  new Date(at).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+export { shortBr as formatWhen } from "@/lib/brTime";
 
 /** "Indicações fecham em 2 dias e 3 h (sex., 15/12, 23:59)". Refreshes the page when time is up. */
 export default function Countdown({ at, label }: { at: number; label: string }) {
@@ -29,13 +29,13 @@ export default function Countdown({ at, label }: { at: number; label: string }) 
       clearTimeout(done);
     };
   }, [at, router]);
-  if (now === null) return null; // rendered only on the client, in the viewer's own time zone
+  if (now === null) return null; // rendered on the client so the countdown is live
   return (
     <div className="countdown">
       <span className="dot" />
       <span>
         {label} {at > now ? <>em <strong>{left(at - now)}</strong></> : <strong>agora</strong>}{" "}
-        <span className="muted">({formatWhen(at)})</span>
+        <span className="muted">({shortBr(at)})</span>
       </span>
     </div>
   );
