@@ -1021,13 +1021,47 @@ button.list-row:hover {
   border-radius: 999px;
 }
 
+/* Full-screen form: a scrolling area plus a bar that is simply the last row (no position:fixed
+   inside it — iOS Safari mis-places fixed bars inside animated scroll containers). */
 .sheet {
   position: fixed;
   inset: 0;
   z-index: 20;
   background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  animation: sheet-in 0.28s var(--ease);
+}
+
+.sheet-scroll {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  animation: sheet-in 0.28s var(--ease) both;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.sheet-body {
+  padding-bottom: 32px;
+}
+
+.sheet-bar {
+  flex: none;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+}
+
+.sheet-bar .inner {
+  max-width: 588px;
+  margin: 0 auto;
+  display: flex;
+  gap: 10px;
+}
+
+.face-search {
+  margin-bottom: 12px;
 }
 
 .toast {

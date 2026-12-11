@@ -306,6 +306,12 @@ function WriteStory({
   const file = useRef<HTMLInputElement>(null);
   const uploading = d.uploads.some((u) => !u.media);
   const chosen = people.filter((p) => d.people.includes(p.id));
+  const [query, setQuery] = useState("");
+  const fold = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  // While searching, keep the already-chosen people visible so they can be unticked.
+  const shown = query.trim()
+    ? people.filter((p) => d.people.includes(p.id) || fold(p.name).includes(fold(query.trim())))
+    : people;
 
   const toggle = (id: string) =>
     setDraft({ ...d, people: d.people.includes(id) ? d.people.filter((x) => x !== id) : [...d.people, id] });
@@ -346,7 +352,8 @@ function WriteStory({
 
   return (
     <div className="sheet">
-      <div className="container">
+      <div className="sheet-scroll">
+      <div className="container sheet-body">
         <div className="page-head">
           <button className="back" onClick={() => setDraft(null)}>
             <IconArrowLeft size={18} /> Cancelar
@@ -362,8 +369,22 @@ function WriteStory({
             <span className="num">1</span> Quem participou?
           </div>
           <p className="field-help">Toque em uma ou mais pessoas.</p>
+          {people.length > 12 && (
+            <input
+              type="text"
+              className="face-search"
+              placeholder="Buscar pelo nome"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          )}
+          {chosen.length > 0 && (
+            <p className="small" style={{ margin: "0 0 10px" }}>
+              Escolhidos: <strong>{namesOf(chosen)}</strong>
+            </p>
+          )}
           <div className="faces">
-            {people.map((p) => (
+            {shown.map((p) => (
               <button key={p.id} className="face" aria-pressed={d.people.includes(p.id)} onClick={() => toggle(p.id)}>
                 <Avatar person={p} size={52} />
                 <span className="check">
@@ -439,8 +460,9 @@ function WriteStory({
           />
         </div>
       </div>
+      </div>
 
-      <div className="bottom-bar">
+      <div className="sheet-bar">
         <div className="inner" style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
           {!d.people.length && (
             <span className="muted small" style={{ textAlign: "center" }}>
