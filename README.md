@@ -18,6 +18,15 @@ Indicações + votação secreta para a premiação do grupo. Resultado só na c
    primeiro clique ou tecla.
 5. Depois da cerimônia, dá pra liberar `/resultados` pra todo mundo.
 
+Depois de cada vencedor entra o slide **"As provas"**: todas as fotos e vídeos da história campeã em
+carrossel (fotos passam a cada 5 s, vídeos tocam inteiros; ↑/↓ troca manualmente).
+
+## Limites de fotos e vídeos
+
+O Vercel Blob grátis guarda **1 GB** e permite **10 GB de visualizações por mês**; se passar, trava por 30 dias.
+Por isso: vídeos até **40 MB e 90 segundos**, fotos reduzidas no celular (~300 KB), e o app para de aceitar
+uploads perto de 1 GB. Em `/admin` → **Avançado** tem o medidor de espaço e o botão "Limpar mídias não usadas".
+
 O painel `/admin` guia cada etapa: mostra em qual você está, o que falta e um botão pra avançar.
 
 ## Deploy no Vercel

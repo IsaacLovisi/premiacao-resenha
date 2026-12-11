@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CategoryResult, PersonRef, ResultEntry, SeasonStats } from "@/lib/data";
+import type { CategoryResult, Media, PersonRef, ResultEntry, SeasonStats } from "@/lib/data";
 import { IconArrowLeft, IconArrowRight, IconSound, IconTrophy } from "../../components/Icons";
 import { Avatar, AvatarStack, namesOf } from "../../components/People";
 import { CategoryTitle, sfxFor } from "./CategoryFx";
 import { sound } from "./sound";
+import { TvCarousel } from "./TvCarousel";
 import { type StatSlide, buildStatSlides } from "./StatSlides";
 
 type Step =
@@ -13,6 +14,7 @@ type Step =
   | { kind: "intro"; r: CategoryResult; n: number }
   | { kind: "nominee"; r: CategoryResult; n: number; e: ResultEntry; k: number }
   | { kind: "winner"; r: CategoryResult; n: number }
+  | { kind: "gallery"; r: CategoryResult; n: number; media: Media[]; captions: string[] }
   | { kind: "stat"; slide: StatSlide }
   | { kind: "end" };
 
@@ -274,14 +276,7 @@ function Nominee({ e, label }: { e: ResultEntry; label: string }) {
   return (
     <div className={`tv-nominee${m ? "" : " no-media"}`}>
       {m ? (
-        <div className="tv-media">
-          {m.kind === "video" ? (
-            <video src={m.url} autoPlay loop playsInline />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={m.url} alt="" />
-          )}
-        </div>
+        <TvCarousel media={e.media} onVideo={(playing) => sound.duck(playing)} />
       ) : (
         <AvatarStack people={e.people} size={300} />
       )}
@@ -323,6 +318,18 @@ export default function Ceremony({
           { kind: "intro" as const, r, n: i + 1 },
           ...shuffled.map((e, k) => ({ kind: "nominee" as const, r, n: i + 1, e, k })),
           { kind: "winner" as const, r, n: i + 1 },
+          // "As provas": every photo and video of the winning story, right after the reveal.
+          ...(r.winners.some((w) => w.media.length)
+            ? [
+                {
+                  kind: "gallery" as const,
+                  r,
+                  n: i + 1,
+                  media: r.winners.flatMap((w) => w.media),
+                  captions: r.winners.flatMap((w) => w.media.map(() => namesOf(w.people))),
+                },
+              ]
+            : []),
         ];
       }),
       ...(stats ? buildStatSlides(stats).map((slide) => ({ kind: "stat" as const, slide })) : []),
@@ -440,7 +447,7 @@ export default function Ceremony({
       const t = setTimeout(() => sound.play(fx), 500);
       return () => clearTimeout(t);
     }
-    if (st.kind === "nominee") sound.play("whoosh");
+    if (st.kind === "nominee" || st.kind === "gallery") sound.play("whoosh");
     if (st.kind === "stat") st.slide.flood ? sound.fanfare() : sound.play("whoosh");
     if (st.kind === "end") {
       sound.fanfare();
@@ -540,6 +547,18 @@ export default function Ceremony({
             )}
           </>
         ))}
+
+      {step.kind === "gallery" && (
+        <div key={i} style={{ width: "100%", animation: "fade-up 0.5s both" }}>
+          <span className="kicker">
+            {step.r.category.name} · as provas de {namesOf(step.r.winners.flatMap((w) => w.people))}
+          </span>
+          <TvCarousel big media={step.media} captions={step.captions} onVideo={(playing) => sound.duck(playing)} />
+          <p className="kicker" style={{ marginTop: "1.5vh" }}>
+            ↑ ↓ troca a foto ou vídeo · → próxima categoria
+          </p>
+        </div>
+      )}
 
       {step.kind === "stat" && (
         <div key={step.slide.id} style={{ animation: "fade-up 0.5s both", width: "100%" }}>

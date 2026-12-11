@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
+import { blobEnabled, blobUsage } from "@/lib/blob";
+import { BLOB_LIMIT_BYTES, BLOB_SAFE_BYTES } from "@/lib/constants";
 import { isAdmin } from "@/lib/auth";
 import {
   type Participant,
@@ -30,6 +32,7 @@ import {
   deletePerson,
   editFinalist,
   generateFinalists,
+  cleanUnusedMedia,
   recalcResults,
   removeSound,
   removeFinalist,
@@ -79,6 +82,49 @@ function Todo({ done, children }: { done: boolean; children: React.ReactNode }) 
       </span>
       <span className="grow">{children}</span>
     </div>
+  );
+}
+
+const mb = (b: number) => `${(b / 1024 / 1024).toFixed(b < 100 * 1024 * 1024 ? 1 : 0)} MB`;
+
+// Fotos e vídeos das histórias ficam no Vercel Blob (plano grátis: 1 GB). Shown only on the "Avançado" tab
+// because counting the files is a billed operation.
+async function StorageCard() {
+  if (!blobEnabled())
+    return (
+      <div className="msg err" style={{ marginBottom: 32 }}>
+        O armazenamento de fotos e vídeos (Vercel Blob) não está conectado. Sem ele ninguém consegue anexar mídia nas
+        histórias.
+      </div>
+    );
+  const usage = await blobUsage();
+  const used = usage?.bytes ?? 0;
+  const pct = Math.min(100, (used / BLOB_LIMIT_BYTES) * 100);
+  return (
+    <section style={{ marginBottom: 32 }}>
+      <h2>Espaço para fotos e vídeos</h2>
+      <p className="help" style={{ marginBottom: 12 }}>
+        Plano grátis do Vercel: 1 GB guardado e 10 GB de visualizações por mês. Se passar, o Vercel trava tudo por 30
+        dias, então o app para de aceitar uploads em {mb(BLOB_SAFE_BYTES)}.
+      </p>
+      <div className="row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
+        <strong>
+          {mb(used)} de 1 GB
+        </strong>
+        <span className="muted small">{usage?.count ?? 0} arquivos</span>
+      </div>
+      <div className="progress" style={{ marginBottom: 12 }}>
+        <div style={{ width: `${pct}%`, background: used > BLOB_SAFE_BYTES * 0.8 ? "var(--danger)" : undefined }} />
+      </div>
+      <form action={cleanUnusedMedia} className="row" style={{ justifyContent: "space-between" }}>
+        <span className="muted small" style={{ flex: "1 1 260px" }}>
+          Apaga fotos e vídeos de histórias que foram trocadas ou removidas. Melhor usar depois de fechar as indicações.
+        </span>
+        <ConfirmButton className="btn secondary sm" message="Apagar todas as fotos e vídeos que não estão em nenhuma história?">
+          Limpar mídias não usadas
+        </ConfirmButton>
+      </form>
+    </section>
   );
 }
 
@@ -548,6 +594,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       {/* ================= Avançado ================= */}
       {tab === "avancado" && (
         <>
+          <StorageCard />
           <h2>Sons da cerimônia</h2>
           <p className="help" style={{ marginBottom: 12 }}>
             Todos os sons são gerados pelo navegador. Aqui você pode trocar alguns por um arquivo seu (OGG, MP3 ou WAV,

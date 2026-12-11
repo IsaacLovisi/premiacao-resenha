@@ -215,6 +215,16 @@ export async function setMyVote(participantId: string, catId: string, finalistId
   await db().hset(K.voteTimes, participantId, { at: Date.now() });
 }
 
+/** Every media URL still in use anywhere (nominations, finalists, saved results). */
+export async function referencedMediaUrls() {
+  const [noms, finalists, results] = await Promise.all([getAllNominations(), getFinalists(), getResults()]);
+  const urls = new Set<string>();
+  for (const ballot of Object.values(noms)) for (const n of Object.values(ballot)) n.media?.forEach((m) => urls.add(m.url));
+  for (const fs of Object.values(finalists)) for (const f of fs) f.media?.forEach((m) => urls.add(m.url));
+  for (const r of results?.categories ?? []) for (const e of r.ranking) e.media.forEach((m) => urls.add(m.url));
+  return urls;
+}
+
 export async function resetEverything() {
   await db().del(K.nominations, K.votes, K.finalists, K.results, K.voteTimes);
   await updateSettings({ phase: "indicacoes" });

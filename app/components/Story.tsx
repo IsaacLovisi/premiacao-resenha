@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Media, PersonRef } from "@/lib/data";
-import { IconPlay, IconX } from "./Icons";
+import { IconArrowLeft, IconArrowRight, IconPlay, IconX } from "./Icons";
 import { AvatarStack, namesOf } from "./People";
 
 export interface StoryView {
@@ -11,12 +11,22 @@ export interface StoryView {
   media: Media[];
 }
 
-export function MediaViewer({ media, onClose }: { media: Media; onClose: () => void }) {
+// Full-screen viewer that pages through all of a story's photos and videos (arrows, keys or swipe).
+export function MediaViewer({ items, start, onClose }: { items: Media[]; start: number; onClose: () => void }) {
+  const [i, setI] = useState(start);
+  const touch = useRef<number | null>(null);
+  const go = (d: number) => setI((x) => Math.max(0, Math.min(items.length - 1, x + d)));
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onClose, items.length]);
+  const m = items[i];
   return (
     <div
       className="viewer"
@@ -24,28 +34,64 @@ export function MediaViewer({ media, onClose }: { media: Media; onClose: () => v
         e.stopPropagation();
         onClose();
       }}
+      onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        if (touch.current === null) return;
+        const dx = e.changedTouches[0].clientX - touch.current;
+        touch.current = null;
+        if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+      }}
     >
-      {media.kind === "video" ? (
-        <video src={media.url} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} />
+      {m.kind === "video" ? (
+        <video key={m.url} src={m.url} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={media.url} alt="" />
+        <img key={m.url} src={m.url} alt="" onClick={(e) => e.stopPropagation()} />
       )}
-      <button className="icon-btn" onClick={onClose} aria-label="Fechar">
+      <button className="icon-btn close" onClick={onClose} aria-label="Fechar">
         <IconX />
       </button>
+      {items.length > 1 && (
+        <>
+          <button
+            className="icon-btn nav prev"
+            disabled={i === 0}
+            onClick={(e) => {
+              e.stopPropagation();
+              go(-1);
+            }}
+            aria-label="Anterior"
+          >
+            <IconArrowLeft />
+          </button>
+          <button
+            className="icon-btn nav next"
+            disabled={i === items.length - 1}
+            onClick={(e) => {
+              e.stopPropagation();
+              go(1);
+            }}
+            aria-label="Próxima"
+          >
+            <IconArrowRight />
+          </button>
+          <span className="viewer-count">
+            {i + 1} / {items.length}
+          </span>
+        </>
+      )}
     </div>
   );
 }
 
-// Thumbnails; tapping one opens it full screen (and never triggers the card it sits in).
+// Thumbnails; tapping one opens the viewer on it (and never triggers the card it sits in).
 export function MediaStrip({ media }: { media: Media[] }) {
-  const [open, setOpen] = useState<Media | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
   if (!media.length) return null;
   return (
     <>
       <div className="media-strip">
-        {media.map((m) => (
+        {media.map((m, k) => (
           <button
             key={m.url}
             type="button"
@@ -53,7 +99,7 @@ export function MediaStrip({ media }: { media: Media[] }) {
             aria-label={m.kind === "video" ? "Ver vídeo" : "Ver foto"}
             onClick={(e) => {
               e.stopPropagation();
-              setOpen(m);
+              setOpen(k);
             }}
           >
             {m.kind === "video" ? (
@@ -70,7 +116,7 @@ export function MediaStrip({ media }: { media: Media[] }) {
           </button>
         ))}
       </div>
-      {open && <MediaViewer media={open} onClose={() => setOpen(null)} />}
+      {open !== null && <MediaViewer items={media} start={open} onClose={() => setOpen(null)} />}
     </>
   );
 }

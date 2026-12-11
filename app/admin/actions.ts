@@ -177,6 +177,16 @@ export async function deleteCategory(fd: FormData) {
   done();
 }
 
+/* ---------- media storage ---------- */
+
+export async function cleanUnusedMedia() {
+  await guard();
+  const { deleteUnusedMedia } = await import("@/lib/blob");
+  const { referencedMediaUrls } = await import("@/lib/data");
+  await deleteUnusedMedia(await referencedMediaUrls());
+  done();
+}
+
 /* ---------- custom sounds ---------- */
 
 export async function uploadSound(name: string, dataUrl: string) {
