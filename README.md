@@ -1,0 +1,40 @@
+# Premiação da Resenha 🏆
+
+Indicações + votação secreta para a premiação do grupo. Resultado só na cerimônia.
+
+## Fluxo
+
+1. **Indicações**: na primeira vez aparece "Como indicar". Depois é uma categoria por tela: a pessoa vê as
+   histórias já indicadas (sem saber quem escreveu) e toca em **Escolher esta**, ou em **Escrever minha história**
+   (quem participou → o que aconteceu → fotos/vídeos), ou em **Pular**. Sempre passa pra próxima; pra mudar, é só voltar com **Anterior**.
+2. **Revisar histórias** (organizador): cada história distinta vira opção de voto, já juntando as iguais.
+3. **Votação**: o nome da categoria abre em tela cheia e sobe pro topo; embaixo aparecem as histórias.
+   Tocou em **Votar nesta**, o voto é salvo e passa pra próxima categoria. A ordem é embaralhada por pessoa.
+4. **Cerimônia**: ao encerrar, o resultado fica guardado. No dia, `/admin/cerimonia` na TV:
+   categoria → cada indicado com mídia e história → suspense → vencedor
+   (clique / espaço / → avança, ← volta, V pula pro vencedor, F tela cheia, M liga/desliga o som).
+   Cada uma das 26 categorias originais abre com uma animação e um efeito sonoro próprios; categorias novas
+   aparecem sem animação. Trilha e efeitos são gerados no navegador (sem arquivos de áudio) e começam no
+   primeiro clique ou tecla.
+5. Depois da cerimônia, dá pra liberar `/resultados` pra todo mundo.
+
+O painel `/admin` guia cada etapa: mostra em qual você está, o que falta e um botão pra avançar.
+
+## Deploy no Vercel
+
+1. Suba esta pasta pra um repositório no GitHub e importe em <https://vercel.com/new>
+   (ou rode `npx vercel` aqui na pasta).
+2. No projeto do Vercel, em **Storage**:
+   - **Create → Upstash (Redis)** e conecte ao projeto (cria `KV_REST_API_URL` e `KV_REST_API_TOKEN`).
+   - **Create → Blob** e conecte ao projeto (cria `BLOB_READ_WRITE_TOKEN`). É onde ficam as fotos e vídeos das histórias.
+3. **Settings → Environment Variables**: adicione `ADMIN_PASSWORD` com a senha do organizador.
+4. Redeploy. Entre em `/admin`, cadastre os nomes e use "Copiar todos os links" pra mandar no privado.
+
+## Rodar local
+
+```bash
+npm install
+npm run dev   # sem Redis usa memória, sem Blob salva mídia em .uploads/; senha do admin = "admin"
+```
+
+Dados fictícios pra testar (só funciona local): `/dev/seed?fase=indicacoes`, `?fase=votacao` ou `?fase=encerrado`.

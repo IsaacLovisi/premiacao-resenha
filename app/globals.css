@@ -1,0 +1,2497 @@
+/*
+  Light, friendly consumer-app style (reference: Airbnb's DESIGN.md): white canvas, soft cards,
+  one brand color reserved for primary actions (an award gold) and plain-language labels.
+  The TV ceremony keeps a dark stage.
+*/
+:root {
+  --bg: #ffffff;
+  --soft: #f7f6f3;
+  --line: #e7e4de;
+  --line-strong: #cfcac1;
+  --ink: #1f1d1a;
+  --body: #47433d;
+  --muted: #7a756c;
+  --gold: #f0b429;
+  --gold-hover: #e3a514;
+  --on-gold: #2a1d00;
+  --gold-deep: #8f6200;
+  --gold-soft: #fdf4dd;
+  --ok: #1e7a4a;
+  --ok-soft: #e5f4ec;
+  --danger: #c13515;
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 20px rgba(0, 0, 0, 0.06);
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* ---------- Layout ---------- */
+
+.container {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 16px 16px 120px;
+}
+
+.wide {
+  max-width: 920px;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.row > input,
+.row > select {
+  flex: 1 1 180px;
+  width: auto;
+}
+
+.stack > * + * {
+  margin-top: 12px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.section {
+  margin-top: 32px;
+}
+
+.help {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin-top: 4px;
+}
+
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 18px;
+  margin: 12px 0;
+}
+
+.card.raised {
+  border-color: transparent;
+  box-shadow: var(--shadow);
+}
+
+.card.soft {
+  background: var(--soft);
+  border-color: transparent;
+}
+
+details.card > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.sub-card {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 14px;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  margin-bottom: 8px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  padding: 8px 10px 8px 0;
+  background: none;
+  border: none;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+}
+
+.medal {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--on-gold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+/* ---------- Controls ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  background: var(--gold);
+  color: var(--on-gold);
+  font-weight: 700;
+  font-size: 1rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    transform 0.1s;
+}
+
+.btn:hover {
+  background: var(--gold-hover);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  background: var(--soft);
+  color: var(--muted);
+  cursor: default;
+  transform: none;
+}
+
+.btn.secondary {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.btn.secondary:hover {
+  background: var(--soft);
+}
+
+.btn.dark {
+  background: var(--ink);
+  color: #fff;
+}
+
+.btn.text {
+  background: none;
+  color: var(--ink);
+  padding: 0 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+
+.btn.danger {
+  background: var(--bg);
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+}
+
+.btn.sm {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+}
+
+.btn.lg {
+  min-height: 56px;
+  font-size: 1.05rem;
+}
+
+.btn.block {
+  width: 100%;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  flex: none;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="number"],
+select,
+textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  padding: 13px 14px;
+  outline: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.field + .field {
+  margin-top: 26px;
+}
+
+.field-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  margin-bottom: 2px;
+}
+
+.field-title .num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.8rem;
+  flex: none;
+}
+
+.field-help {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-bottom: 10px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--soft);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.pill.done {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.pill.gold {
+  background: var(--gold-soft);
+  color: var(--gold-deep);
+}
+
+.msg {
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  font-size: 0.92rem;
+  background: var(--soft);
+}
+
+.msg.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.msg.err {
+  background: #fdecea;
+  color: var(--danger);
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--soft);
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 0.88em;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+td,
+th {
+  text-align: left;
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+tr:last-child td {
+  border-bottom: none;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.progress > div {
+  height: 100%;
+  background: var(--gold);
+  border-radius: 999px;
+  transition: width 0.4s var(--ease);
+}
+
+/* ---------- Stepper (participant hub + admin) ---------- */
+
+.steps {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0 22px;
+}
+
+.step {
+  flex: 1;
+  min-width: 0;
+}
+
+.step .bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.step.done .bar {
+  background: var(--ok);
+}
+
+.step.current .bar {
+  background: var(--gold);
+}
+
+.step .name {
+  font-size: 0.78rem;
+  margin-top: 6px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.step.current .name {
+  color: var(--ink);
+}
+
+/* ---------- Tabs (admin) ---------- */
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  margin: 4px 0 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  padding: 12px 12px;
+  text-decoration: none;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+}
+
+.tab.on {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.tab .count {
+  font-weight: 500;
+  margin-left: 4px;
+}
+
+/* ---------- Lists ---------- */
+
+.list {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  text-decoration: none;
+  background: var(--bg);
+  width: 100%;
+  border: none;
+  text-align: left;
+}
+
+.list-row + .list-row {
+  border-top: 1px solid var(--line);
+}
+
+a.list-row:hover,
+button.list-row:hover {
+  background: var(--soft);
+}
+
+.list-row .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-row .num {
+  width: 24px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+/* ---------- People ---------- */
+
+.avatar {
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  background: var(--soft);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.avatar.initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--body);
+  background: #ece8e1;
+}
+
+.avatar-stack {
+  display: inline-flex;
+  flex: none;
+}
+
+.avatar-stack > * + * {
+  margin-left: -0.25em;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 3px 3px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chip:has(input:checked) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 10px;
+}
+
+.face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 4px 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.face[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+  background: var(--soft);
+}
+
+.face .check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.face[aria-pressed="true"] .check {
+  display: flex;
+}
+
+/* ---------- Flow screens ---------- */
+
+.flow-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+  padding: 6px 0 12px;
+}
+
+.flow-top .row {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  margin-bottom: 8px;
+}
+
+.cat-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -16px;
+  padding: 2px 16px 4px;
+  scroll-padding: 0 16px;
+}
+
+.cat-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 190px;
+  flex: none;
+  padding: 5px 12px 5px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--body);
+}
+
+.cat-chip .n {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  flex: none;
+}
+
+.cat-chip.done .n {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.cat-chip[aria-current="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.cat-chip[aria-current="true"] .n {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.flow-top .count {
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.cat-title {
+  margin-top: 14px;
+}
+
+.cat-title .tag {
+  color: var(--gold-deep);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.cat-title h1 {
+  margin-top: 4px;
+}
+
+.cat-title p {
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.instruction {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--gold-soft);
+  color: var(--on-gold);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  margin: 18px 0 6px;
+  font-size: 0.95rem;
+}
+
+.instruction svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.screen-in {
+  animation: slide-in 0.32s var(--ease) both;
+}
+
+.screen-in.reverse {
+  animation-name: slide-in-back;
+}
+
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+}
+
+.bottom-bar .inner {
+  max-width: 588px;
+  margin: 0 auto;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.bottom-bar .inner > .btn {
+  flex: 1;
+  min-width: 0;
+  padding: 0 14px;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* ---------- Story cards ---------- */
+
+.story-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 16px;
+  margin: 12px 0;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.1s;
+}
+
+.story-card.tappable {
+  cursor: pointer;
+}
+
+.story-card.tappable:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow);
+}
+
+.story-card.tappable:active {
+  transform: scale(0.99);
+}
+
+.story-card.selected {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.story-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.story-names {
+  font-weight: 700;
+  flex: 1;
+  min-width: 0;
+}
+
+.story-text {
+  margin-top: 10px;
+  white-space: pre-wrap;
+  color: var(--body);
+}
+
+.story-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.story-foot .btn {
+  flex: 1;
+}
+
+.media-strip {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.media-thumb {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  flex: none;
+  background: var(--soft);
+  border: none;
+  padding: 0;
+}
+
+.media-thumb img,
+.media-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.media-thumb .play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+}
+
+.media-thumb .remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.media-thumb .bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  background: var(--gold);
+  transition: width 0.2s;
+}
+
+.media-add {
+  width: 96px;
+  height: 96px;
+  border-radius: var(--r-sm);
+  border: 1.5px dashed var(--line-strong);
+  background: var(--bg);
+  color: var(--body);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  flex: none;
+}
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fade 0.2s both;
+}
+
+.viewer img,
+.viewer video {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.viewer .icon-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--bg);
+  overflow-y: auto;
+  animation: sheet-in 0.28s var(--ease) both;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 40;
+  background: var(--ink);
+  color: #fff;
+  border-radius: var(--r-sm);
+  padding: 8px 8px 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  animation: toast-in 0.25s var(--ease) both;
+}
+
+.toast button {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.toast.err {
+  background: var(--danger);
+}
+
+/* ---------- Hub ---------- */
+
+.task {
+  border-radius: var(--r-lg);
+  padding: 22px;
+  background: var(--soft);
+}
+
+.task h1 {
+  font-size: 1.6rem;
+}
+
+.task p {
+  margin-top: 8px;
+  color: var(--body);
+}
+
+/* ---------- Results ---------- */
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  font-size: 0.92rem;
+  margin: 10px 0;
+}
+
+.bar-row .track {
+  grid-column: 1 / -1;
+  height: 6px;
+  background: var(--soft);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-row .track > div {
+  height: 100%;
+  background: var(--gold);
+}
+
+/* ---------- Ceremony (TV): dark stage ---------- */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 5vh 6vw;
+  background: #141210;
+  color: #fffaf0;
+  overflow: hidden;
+  user-select: none;
+  cursor: pointer;
+}
+
+.stage.flood {
+  background: var(--gold);
+  color: var(--on-gold);
+}
+
+.stage .kicker {
+  font-size: clamp(14px, 1.5vw, 22px);
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+/* The slide content area: everything above the controls, scaled down by <Fit> if needed. */
+.fit {
+  position: absolute;
+  inset: 4vh 5vw 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fit-inner {
+  width: 100%;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: center center;
+}
+
+/* Sizes follow the smaller of width and height so short/wide screens don't overflow. */
+.stage .big {
+  font-size: clamp(2.2rem, min(8vw, 12vh), 8rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  max-width: 16ch;
+  margin: 2vh auto 0;
+}
+
+.tv-nominee {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 5vw;
+  align-items: center;
+  width: 100%;
+  max-width: 1500px;
+  text-align: left;
+  animation: fade-up 0.5s var(--ease) both;
+}
+
+.tv-nominee.no-media {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.tv-media {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: calc(92vh - 96px);
+  border-radius: 2vw;
+  overflow: hidden;
+  background: #2a2724;
+}
+
+.tv-media img,
+.tv-media video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tv-names {
+  font-size: clamp(1.8rem, min(5.5vw, 9vh), 5.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  margin: 2vh 0;
+}
+
+/* Long stories end on a whole line with "…" instead of being sliced mid-text. */
+.tv-text {
+  font-size: clamp(1rem, min(2vw, 3.4vh), 2rem);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  opacity: 0.85;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines, 6);
+  overflow: hidden;
+}
+
+.tv-winner-name {
+  font-size: clamp(2.4rem, min(11vw, 16vh), 11rem);
+  overflow-wrap: anywhere;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  animation: winner-in 0.9s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.stage .avatar {
+  box-shadow: 0 0 0 4px #141210;
+}
+
+.stage.flood .avatar {
+  box-shadow: 0 0 0 4px var(--gold);
+}
+
+.stage .controls {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  cursor: default;
+}
+
+.stage .controls .icon-btn {
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+}
+
+.stage.flood .controls .icon-btn {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+/* Season stats slides */
+.podium {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 5vw;
+  margin-top: 5vh;
+}
+
+.podium .spot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2vh;
+  animation: fade-up 0.6s both;
+}
+
+.podium .spot.r1 {
+  animation-delay: 0.6s;
+}
+
+.podium .spot.r2 {
+  animation-delay: 0.3s;
+}
+
+.podium .place {
+  font-size: clamp(1.2rem, 2vw, 2rem);
+  font-weight: 800;
+  opacity: 0.6;
+}
+
+.podium .who {
+  font-size: clamp(1.6rem, 3.4vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.podium .r1 .who {
+  font-size: clamp(2.2rem, 5vw, 5rem);
+}
+
+.podium .what {
+  font-size: clamp(1rem, 1.6vw, 1.6rem);
+  opacity: 0.75;
+}
+
+.tv-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3vw;
+  margin-top: 6vh;
+  width: 100%;
+  max-width: 1400px;
+}
+
+.tv-stats.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 1000px;
+  margin: 6vh auto 0;
+}
+
+.tv-stats .n {
+  font-size: clamp(2.4rem, min(8vw, 13vh), 8rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--gold);
+}
+
+.tv-stats .l {
+  font-size: clamp(1rem, 1.8vw, 1.8rem);
+  margin-top: 1vh;
+  opacity: 0.8;
+}
+
+.self-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.4vh 1.6vw;
+  margin-top: 3vh;
+}
+
+.self-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 6px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: clamp(1rem, 1.6vw, 1.6rem);
+  animation: fade-up 0.5s both;
+}
+
+.self-row .name {
+  font-weight: 800;
+}
+
+.self-row .times {
+  opacity: 0.65;
+}
+
+.duo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3vw;
+  margin: 4vh 0 2vh;
+  color: var(--gold);
+}
+
+.ghosts .avatar {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.tv-rank {
+  width: 100%;
+  max-width: 1100px;
+  margin: 5vh auto 0;
+  display: grid;
+  gap: 1.6vh;
+}
+
+.tv-rank-row {
+  display: grid;
+  grid-template-columns: 3vw auto 16vw 1fr 6vw;
+  align-items: center;
+  gap: 1.6vw;
+  text-align: left;
+  font-size: clamp(1.1rem, 2.2vw, 2.2rem);
+  font-weight: 700;
+  animation: fade-up 0.5s both;
+}
+
+.tv-rank-row .pos {
+  opacity: 0.5;
+}
+
+.tv-rank-row .bar {
+  height: 1.4vh;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.tv-rank-row .bar > span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  border-radius: 999px;
+}
+
+.tv-rank-row .count {
+  text-align: right;
+  color: var(--gold);
+}
+
+/* Floating photos behind "E o prêmio vai para…" */
+.floaters {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.floaters.revealed {
+  z-index: 3;
+}
+
+.floater {
+  position: fixed;
+  opacity: 0.75;
+  animation: wander ease-in-out infinite alternate;
+  transition: opacity 0.4s;
+}
+
+.floater .avatar {
+  width: 100% !important;
+  height: 100% !important;
+  box-shadow:
+    0 0 0 3px rgba(240, 180, 41, 0.55),
+    0 10px 30px rgba(0, 0, 0, 0.35);
+  transition:
+    box-shadow 0.12s,
+    filter 0.12s;
+}
+
+/* Roulette highlight */
+.floater.hot {
+  opacity: 1;
+  z-index: 2;
+}
+
+.floater.hot .avatar {
+  box-shadow:
+    0 0 0 6px var(--gold),
+    0 0 50px 14px rgba(240, 180, 41, 0.75);
+  filter: brightness(1.15);
+}
+
+/* Spotlights + twinkles behind the drumroll */
+.spotlights {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.beam {
+  position: absolute;
+  bottom: -10vh;
+  width: 46vw;
+  height: 150vh;
+  background: linear-gradient(to top, rgba(255, 214, 120, 0.32), rgba(255, 214, 120, 0.08) 55%, transparent 80%);
+  clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0);
+  transform-origin: 50% 100%;
+  mix-blend-mode: screen;
+  animation: sweep 3.2s ease-in-out infinite alternate;
+}
+
+.beam.left {
+  left: -8vw;
+  --from: 28deg;
+  --to: -12deg;
+}
+
+.beam.right {
+  right: -8vw;
+  --from: -28deg;
+  --to: 12deg;
+  animation-delay: -1.6s;
+}
+
+.speck {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffe7a3;
+  box-shadow: 0 0 8px 2px rgba(255, 214, 120, 0.7);
+  opacity: 0;
+  animation: twinkle ease-in-out infinite;
+}
+
+/* Gold shimmer running across the drumroll text */
+.big.shimmer {
+  background: linear-gradient(100deg, #fffaf0 20%, #ffd978 42%, #fff6d8 50%, #ffd978 58%, #fffaf0 80%);
+  background-size: 250% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 28px rgba(240, 180, 41, 0.45));
+  animation: shimmer 1.6s linear infinite;
+}
+
+.dots i {
+  font-style: normal;
+  animation: dot 1.2s infinite;
+  opacity: 0;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+/* Golden flash at the moment of the reveal */
+.burst {
+  position: fixed;
+  left: 50%;
+  top: 45%;
+  width: 40vmax;
+  height: 40vmax;
+  margin: -20vmax 0 0 -20vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, rgba(255, 236, 170, 0.35) 25%, rgba(240, 180, 41, 0) 65%);
+  pointer-events: none;
+  z-index: 4;
+  animation: burst 0.8s ease-out forwards;
+}
+
+@keyframes sweep {
+  from {
+    transform: rotate(var(--from));
+  }
+  to {
+    transform: rotate(var(--to));
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 125% 0;
+  }
+  to {
+    background-position: -125% 0;
+  }
+}
+
+@keyframes dot {
+  0%,
+  20% {
+    opacity: 0;
+  }
+  40%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes burst {
+  from {
+    transform: scale(0.1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+.floaters.revealed .floater:not(.win) {
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.45s,
+    transform 0.45s;
+  animation: none;
+}
+
+.fit {
+  z-index: 1;
+}
+
+/* While the winner's floating photo flies in, the real one waits invisible underneath. */
+.stage.landing .win-avatars .avatar {
+  opacity: 0;
+}
+
+@keyframes wander {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  33% {
+    transform: translate(var(--x1), var(--y1)) rotate(var(--r1)) scale(var(--s1));
+  }
+  66% {
+    transform: translate(var(--x2), var(--y2)) rotate(var(--r2)) scale(var(--s2));
+  }
+  100% {
+    transform: translate(var(--x3), var(--y3)) rotate(var(--r3)) scale(var(--s3));
+  }
+}
+
+.confetti {
+  position: absolute;
+  top: -20px;
+  width: 12px;
+  height: 18px;
+  animation: fall linear forwards;
+  pointer-events: none;
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes slide-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+
+@keyframes winner-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(110vh) rotate(720deg);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Category opening: the name starts big in the middle of a full-screen card, then
+   slides up into the section title. Only transforms animate, so line breaks never change. ---------- */
+
+.cat-hero {
+  position: relative;
+  background: var(--gold);
+  color: var(--on-gold);
+  border-radius: var(--r-lg);
+  padding: 18px 20px 20px;
+  margin-top: 6px;
+  overflow: hidden;
+  transition: min-height 0.8s var(--ease);
+}
+
+.cat-hero.intro {
+  cursor: pointer;
+}
+
+.cat-hero .tag {
+  font-weight: 700;
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+
+.cat-hero h1 {
+  font-size: 1.75rem;
+  margin-top: 6px;
+}
+
+.cat-hero .desc {
+  margin-top: 8px;
+  opacity: 0.8;
+}
+
+.cat-hero .fl {
+  transform-origin: 0 0;
+  transition: transform 0.8s var(--ease);
+  will-change: transform;
+}
+
+/* The intro pose is applied without animating; only the way up animates. */
+.cat-hero.static,
+.cat-hero.static .fl {
+  transition: none;
+}
+
+.cat-hero .hint {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  font-size: 0.85rem;
+  opacity: 0.65;
+  transition: opacity 0.3s;
+}
+
+.cat-hero:not(.intro) .hint {
+  opacity: 0;
+}
+
+.after-intro {
+  animation: fade-up 0.45s 0.25s var(--ease) both;
+}
+
+/* ---------- Per-category opening animations (ceremony intro slide) ---------- */
+
+.fx {
+  display: inline-block;
+  white-space: nowrap;
+  position: relative;
+}
+
+.fx .ch {
+  display: inline-block;
+  white-space: pre;
+}
+
+/* Maior proporcionador de resenhas: letters jump like a party */
+.fx-wave .ch {
+  animation: fx-jump 0.55s calc(0.5s + var(--i) * 0.06s) 3 ease-in-out;
+}
+@keyframes fx-jump {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-0.35em) rotate(-8deg); }
+}
+
+/* Melhor come back: the word leaves to the left and comes back from the right */
+.fx-comeback {
+  animation: fx-comeback 1.8s 0.5s both cubic-bezier(0.6, 0, 0.3, 1);
+}
+@keyframes fx-comeback {
+  0% { transform: none; }
+  38% { transform: translateX(-120vw); }
+  39% { transform: translateX(120vw); }
+  100% { transform: none; }
+}
+
+/* Melhor plot twist: spins and ends upside down */
+.fx-twist {
+  animation: fx-twist 1.6s 0.5s forwards cubic-bezier(0.5, -0.4, 0.3, 1.4);
+}
+@keyframes fx-twist {
+  to { transform: rotate(540deg); }
+}
+
+/* Melhor desenvolvimento de personagem: grows letter by letter */
+.fx-grow .ch {
+  animation: fx-grow 0.55s calc(0.4s + var(--i) * 0.08s) both cubic-bezier(0.3, 1.6, 0.5, 1);
+  transform-origin: 50% 100%;
+}
+@keyframes fx-grow {
+  from { transform: scale(0.15); opacity: 0.3; }
+}
+
+/* Melhor assistência: thrown in like a pass */
+.fx-pass {
+  animation: fx-pass 1.1s 0.4s both cubic-bezier(0.3, 0.6, 0.4, 1);
+}
+@keyframes fx-pass {
+  0% { transform: translate(-70vw, 40vh) rotate(-540deg) scale(0.4); }
+  70% { transform: translate(0, -0.4em) rotate(10deg) scale(1.05); }
+  100% { transform: none; }
+}
+
+/* Melhor comediante: letters crack up laughing */
+.fx-laugh .ch {
+  animation: fx-laugh 0.16s calc(0.5s + var(--i) * 0.03s) 12 alternate ease-in-out;
+}
+@keyframes fx-laugh {
+  from { transform: translateY(0) rotate(-5deg); }
+  to { transform: translateY(-0.14em) rotate(5deg); }
+}
+
+/* Farmada de aura: a glowing aura pulses around the word */
+.fx-aura {
+  animation: fx-aura 1.6s 0.4s infinite ease-in-out;
+}
+@keyframes fx-aura {
+  0%, 100% { text-shadow: 0 0 0 rgba(255, 255, 255, 0); }
+  50% { text-shadow: 0 0 20px #fff, 0 0 60px #fff8c9, 0 0 120px #fff3a0; }
+}
+
+/* Melhor casal: the two halves of the word meet, then the heart beats */
+.fx-couple {
+  animation: fx-beat 0.7s 1.4s 3;
+}
+.fx-couple .ch {
+  animation: fx-meet 0.9s 0.4s both cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+@keyframes fx-meet {
+  from { transform: translateX(calc(var(--dir) * 60vw)); }
+}
+@keyframes fx-beat {
+  0%, 100% { transform: scale(1); }
+  30% { transform: scale(1.14); }
+  60% { transform: scale(1); }
+}
+
+/* No Context Man: scrambled characters (done in JS) with a glitch jitter */
+.fx-scramble {
+  animation: fx-glitch 0.12s 0.5s 12 steps(2);
+}
+@keyframes fx-glitch {
+  0% { transform: translate(0.04em, -0.03em) skewX(8deg); }
+  100% { transform: translate(-0.04em, 0.03em) skewX(-8deg); }
+}
+
+/* Pessoa mais bonita: a shine sweeps across, with sparkles */
+.fx-shine {
+  background: linear-gradient(110deg, currentColor 40%, #fff 50%, currentColor 60%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: fx-sweep 1.3s 0.5s 3 ease-in-out;
+}
+.fx-shine::before,
+.fx-shine::after {
+  content: "✦";
+  position: absolute;
+  font-size: 0.45em;
+  -webkit-text-fill-color: #fff;
+  animation: fx-twinkle 1s 0.6s infinite ease-in-out both;
+}
+.fx-shine::before {
+  left: -0.5em;
+  top: -0.1em;
+}
+.fx-shine::after {
+  right: -0.6em;
+  bottom: 0.1em;
+  animation-delay: 1.1s;
+}
+@keyframes fx-sweep {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+@keyframes fx-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.2) rotate(90deg); }
+}
+
+/* Fenderson: letters vibrate like guitar strings */
+.fx-strum .ch {
+  animation: fx-strum 0.09s calc(0.5s + var(--i) * 0.035s) 16 alternate ease-in-out;
+}
+@keyframes fx-strum {
+  from { transform: translateY(-0.05em); }
+  to { transform: translateY(0.05em); }
+}
+
+/* Toque de Midas: each letter flips and turns to gold */
+.fx-midas .ch {
+  -webkit-text-stroke: 0.03em #2a1d00;
+  animation: fx-midas 0.7s calc(0.5s + var(--i) * 0.12s) forwards ease-in-out;
+}
+@keyframes fx-midas {
+  0% { color: inherit; transform: none; }
+  50% { transform: rotateY(90deg) scale(1.2); }
+  100% { color: #fff0b3; transform: none; text-shadow: 0 0 0.25em rgba(255, 255, 255, 0.8); }
+}
+
+/* Cupixa de Pandora: letters burst out of the box and come back */
+.fx-chaos .ch {
+  animation: fx-chaos 1.4s calc(0.5s + var(--d)) both cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+@keyframes fx-chaos {
+  0% { transform: scale(0); }
+  40% { transform: translate(var(--rx), var(--ry)) rotate(var(--rr)) scale(1.4); }
+  100% { transform: none; }
+}
+
+/* Mão invisível: the word vanishes and flickers back */
+.fx-invisible {
+  animation: fx-invisible 2.4s 0.5s both;
+}
+@keyframes fx-invisible {
+  0% { opacity: 1; filter: none; }
+  30% { opacity: 0; filter: blur(10px); }
+  55% { opacity: 0; }
+  60% { opacity: 0.6; filter: none; }
+  64% { opacity: 0; }
+  72% { opacity: 1; }
+  76% { opacity: 0.2; }
+  100% { opacity: 1; }
+}
+
+/* Tirinha de ouro: comic-strip POW */
+.fx-comic {
+  color: var(--on-gold);
+  animation: fx-pow 0.5s 0.5s both cubic-bezier(0.3, 1.8, 0.5, 1);
+  padding: 0 0.15em;
+  z-index: 0;
+}
+.fx-comic::before {
+  content: "";
+  position: absolute;
+  inset: -0.35em -0.45em;
+  background: #fff;
+  z-index: -1;
+  clip-path: polygon(50% 0, 61% 22%, 85% 8%, 78% 33%, 100% 40%, 80% 55%, 96% 80%, 70% 74%, 62% 100%, 48% 80%, 30% 98%, 27% 74%, 2% 82%, 18% 58%, 0 40%, 22% 32%, 12% 8%, 37% 20%);
+}
+@keyframes fx-pow {
+  from { transform: scale(0) rotate(-30deg); }
+  to { transform: rotate(-4deg); }
+}
+
+/* Troféu NPC: idle, robotic, step-by-step */
+.fx-npc {
+  animation: fx-npc 1.6s 0.5s steps(4) infinite;
+}
+@keyframes fx-npc {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(0.12em); }
+  50% { transform: translateX(0); }
+  75% { transform: translateX(-0.12em); }
+}
+
+/* Puzzle de ouro: pieces fly in and snap into place */
+.fx-puzzle .ch {
+  animation: fx-snap 1s calc(0.4s + var(--d)) both cubic-bezier(0.5, 0, 0.2, 1.3);
+}
+@keyframes fx-snap {
+  from { transform: translate(var(--rx), var(--ry)) rotate(var(--rr)); opacity: 0.4; }
+}
+
+/* Einstein de Schrödinger: two states at once */
+.fx-quantum::before,
+.fx-quantum::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.fx-quantum::before {
+  animation: fx-q 1.1s 0.4s infinite alternate ease-in-out;
+  --q: -0.16em;
+}
+.fx-quantum::after {
+  animation: fx-q 1.1s 0.4s infinite alternate-reverse ease-in-out;
+  --q: 0.16em;
+}
+.fx-quantum {
+  animation: fx-flicker 1.1s 0.4s infinite;
+}
+@keyframes fx-q {
+  from { transform: translate(var(--q), calc(var(--q) * -0.5)); }
+  to { transform: none; }
+}
+@keyframes fx-flicker {
+  0%, 100% { opacity: 1; }
+  45% { opacity: 0.55; }
+  55% { opacity: 1; }
+}
+
+/* Framboesa de ouro: the letters droop, sadly */
+.fx-droop .ch {
+  animation: fx-droop 1s calc(0.9s + var(--i) * 0.12s) forwards cubic-bezier(0.5, 0, 0.8, 0.6);
+  transform-origin: 50% 0;
+}
+@keyframes fx-droop {
+  to { transform: translateY(0.28em) rotate(var(--rot)); opacity: 0.75; }
+}
+
+/* São João de ouro: a halo descends, the name floats */
+.fx-halo {
+  animation: fx-float 2.4s 1.2s infinite ease-in-out;
+}
+.fx-halo::before {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: -0.32em;
+  height: 0.22em;
+  border: 0.07em solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0.3em #fff, inset 0 0 0.2em #fff;
+  animation: fx-halo-in 1s 0.5s both cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+@keyframes fx-halo-in {
+  from { transform: translateY(-60vh); opacity: 0; }
+}
+@keyframes fx-float {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(-0.1em); }
+}
+
+/* Melhor piada: the last "a" hatches into a chick that chirps ("pia") */
+.fx-chick .hatch {
+  position: relative;
+}
+/* only the letter shrinks away; the chick lives next to it, not inside it */
+.fx-chick .hatch .glyph {
+  display: inline-block;
+  animation: fx-hatch-a 0.5s 0.6s forwards ease-in;
+}
+@keyframes fx-hatch-a {
+  50% { transform: scale(1.2) rotate(-12deg); }
+  100% { transform: scale(0); color: transparent; }
+}
+.fx-chick .chick-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: 0.05em;
+  width: 1em;
+  height: 1em;
+  margin-left: -0.5em;
+  color: var(--on-gold);
+}
+.fx-chick .chick {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  animation:
+    fx-chick-in 0.45s 0.95s both cubic-bezier(0.3, 1.8, 0.5, 1),
+    fx-hop 0.3s 0.95s 2 ease-out,
+    fx-hop 0.3s 1.9s 2 ease-out;
+}
+.fx-chick .beak {
+  transform-origin: 30px 15px;
+  animation: fx-peep 0.15s 0.95s 4 alternate, fx-peep 0.15s 1.9s 4 alternate;
+}
+.fx-chick .piu {
+  position: absolute;
+  left: 90%;
+  font-size: 0.3em;
+  font-weight: 800;
+  white-space: nowrap;
+  opacity: 0;
+}
+.fx-chick .p1 {
+  top: -0.6em;
+  animation: fx-piu 0.8s 0.95s both;
+}
+.fx-chick .p2 {
+  top: -1.3em;
+  left: 120%;
+  animation: fx-piu 0.8s 1.9s both;
+}
+@keyframes fx-chick-in {
+  from { transform: scale(0) rotate(20deg); }
+}
+@keyframes fx-hop {
+  50% { transform: translateY(-0.18em) rotate(-6deg); }
+}
+@keyframes fx-peep {
+  to { transform: rotate(-18deg); }
+}
+@keyframes fx-piu {
+  0% { opacity: 0; transform: translateY(0.3em) scale(0.6); }
+  25% { opacity: 1; transform: none; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-0.4em); }
+}
+
+/* Suíno de ferro: the word turns to iron and lands with a clang; then a blocky pig shows up and "dies" */
+.fx-iron {
+  animation: fx-slam 0.6s 0.5s both cubic-bezier(0.6, 0, 1, 0.5);
+}
+.fx-iron .ch {
+  background: linear-gradient(180deg, #ffffff 0%, #b9bec6 42%, #6d737c 50%, #d7dbe0 62%, #8a9099 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.025em #2b3038;
+  filter: drop-shadow(0 0.04em 0 rgba(0, 0, 0, 0.35));
+}
+.big:has(.fx-iron) {
+  animation: fx-shake 0.45s 1s;
+}
+.fx-iron .pig {
+  position: absolute;
+  right: -1.6em;
+  bottom: 0.05em;
+  width: 1.3em;
+  height: 0.82em;
+  animation:
+    fx-pig-in 0.7s 1.3s both ease-out,
+    fx-pig-die 0.7s 2.6s forwards;
+}
+.fx-iron .pig svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: fx-pig-hurt 0.3s 2.5s 2;
+}
+.fx-iron .poof {
+  position: absolute;
+  inset: -20%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0 30%, transparent 32%) 10% 40% / 40% 40% no-repeat,
+    radial-gradient(circle, rgba(255, 255, 255, 0.9) 0 30%, transparent 32%) 60% 20% / 45% 45% no-repeat,
+    radial-gradient(circle, rgba(255, 255, 255, 0.9) 0 30%, transparent 32%) 50% 80% / 40% 40% no-repeat;
+  opacity: 0;
+  animation: fx-poof 0.6s 3.2s both;
+}
+@keyframes fx-slam {
+  0% { transform: translateY(-100vh); }
+  85% { transform: translateY(0) scaleY(1); }
+  92% { transform: translateY(0.05em) scaleY(0.82); }
+  100% { transform: none; }
+}
+@keyframes fx-shake {
+  0%, 100% { transform: none; }
+  20% { transform: translate(-12px, 6px); }
+  40% { transform: translate(10px, -8px); }
+  60% { transform: translate(-8px, 4px); }
+  80% { transform: translate(6px, -2px); }
+}
+@keyframes fx-pig-in {
+  from { transform: translateX(60vw); }
+}
+@keyframes fx-pig-hurt {
+  50% { filter: sepia(1) saturate(8) hue-rotate(-50deg) brightness(0.9); }
+}
+@keyframes fx-pig-die {
+  0% { transform: none; }
+  60% { transform: rotate(90deg) translate(-0.1em, -0.2em); }
+  100% { transform: rotate(90deg) translate(-0.1em, -0.2em); }
+}
+.fx-iron .pig {
+  transform-origin: 50% 100%;
+}
+.fx-iron .pig svg {
+  animation:
+    fx-pig-hurt 0.3s 2.5s 2,
+    fx-pig-vanish 0.01s 3.25s forwards;
+}
+@keyframes fx-pig-vanish {
+  to { opacity: 0; }
+}
+@keyframes fx-poof {
+  0% { opacity: 0; transform: scale(0.3); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+
+/* …and drops a Minecraft porkchop that floats and spins where the pig was */
+.fx-iron .bacon {
+  position: absolute;
+  right: -1.45em;
+  bottom: 0.1em;
+  width: 0.62em;
+  height: 0.62em;
+  opacity: 0;
+  animation: fx-drop 0.35s 3.3s forwards cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.fx-iron .bacon-bob {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: fx-item-bob 1.6s 3.3s infinite ease-in-out;
+}
+.fx-iron .bacon img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  display: block;
+  filter: drop-shadow(0 0.03em 0 rgba(0, 0, 0, 0.25));
+  animation: fx-item-spin 3s 3.3s infinite linear;
+}
+.fx-iron .bacon-shadow {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  bottom: -0.12em;
+  height: 0.08em;
+  border-radius: 50%;
+  background: rgba(42, 29, 0, 0.3);
+  animation: fx-item-shadow 1.6s 3.3s infinite ease-in-out;
+}
+@keyframes fx-drop {
+  from { opacity: 1; transform: scale(0) translateY(-0.4em); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fx-item-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.16em); }
+}
+@keyframes fx-item-spin {
+  from { transform: perspective(4em) rotateY(0deg); }
+  to { transform: perspective(4em) rotateY(360deg); }
+}
+@keyframes fx-item-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 1; }
+  50% { transform: scaleX(0.7); opacity: 0.6; }
+}
+
+/* Maior Aventura: a little explorer walks through the forest that grows on the word */
+.fx-forest {
+  margin: 0.9em 0.3em 0.2em;
+}
+.fx-forest .scene > * {
+  position: absolute;
+  pointer-events: none;
+}
+.fx-forest .scene svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.fx-forest .tree {
+  left: -0.15em;
+  bottom: 70%;
+  width: 0.85em;
+  height: 1.1em;
+  transform-origin: 50% 100%;
+  animation: fx-sprout 0.6s 0.7s both cubic-bezier(0.3, 1.6, 0.5, 1), fx-sway 2.4s 1.3s infinite ease-in-out;
+}
+.fx-forest .mushroom {
+  left: 37%;
+  bottom: 62%;
+  width: 0.45em;
+  height: 0.45em;
+  transform-origin: 50% 100%;
+  animation: fx-sprout 0.5s 1.5s both cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.fx-forest .bush {
+  bottom: -0.05em;
+  width: 0.7em;
+  height: 0.35em;
+  z-index: 2;
+  transform-origin: 50% 100%;
+  animation: fx-sprout 0.4s both cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.fx-forest .u1 {
+  left: 18%;
+  animation-delay: 1s;
+}
+.fx-forest .u2 {
+  left: 66%;
+  animation-delay: 1.8s;
+}
+.fx-forest .bird {
+  left: 0.2em;
+  bottom: 140%;
+  width: 0.28em;
+  height: 0.16em;
+  opacity: 0;
+  animation: fx-fly 1.6s both ease-out;
+}
+.fx-forest .b1 { animation-delay: 1.1s; }
+.fx-forest .b2 { animation-delay: 1.35s; --fy: -0.5em; }
+.fx-forest .b3 { animation-delay: 2s; --fy: 0.2em; }
+.fx-forest .walker {
+  left: -0.6em;
+  bottom: 0.02em;
+  width: 0.34em;
+  height: 0.56em;
+  z-index: 0;
+  opacity: 0;
+  animation: fx-walk 3.4s 1.2s both linear;
+}
+.fx-forest .walker-svg {
+  animation: fx-bob 0.33s 1.2s 10 ease-in-out;
+}
+.fx-forest .leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: fx-step 0.33s 1.2s 10 alternate ease-in-out;
+}
+.fx-forest .leg.b {
+  animation-direction: alternate-reverse;
+}
+/* the letters are the forest: each one rustles like a bush as the explorer passes behind it */
+.fx-forest .ch {
+  position: relative;
+  z-index: 1;
+  transform-origin: 50% 100%;
+  animation: fx-rustle 0.45s var(--pass) both ease-in-out;
+}
+@keyframes fx-sprout {
+  from { transform: scale(0); }
+}
+@keyframes fx-sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes fx-fly {
+  0% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translate(3.5em, calc(-1.2em + var(--fy, 0em))) scale(0.7); }
+}
+@keyframes fx-walk {
+  0% { opacity: 1; transform: translateX(0); }
+  95% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(calc(100% * 0 + 4.6em)); }
+}
+@keyframes fx-bob {
+  50% { transform: translateY(-0.04em); }
+}
+@keyframes fx-step {
+  from { transform: rotate(18deg); }
+  to { transform: rotate(-18deg); }
+}
+@keyframes fx-rustle {
+  0%, 100% { transform: none; }
+  25% { transform: rotate(-7deg) scale(1.04); }
+  50% { transform: rotate(6deg); }
+  75% { transform: rotate(-3deg); }
+}
+
+/* Caracol de ouro: the word coils into a snail shell, the spiral line finishes it, the body slides out */
+.fx-spiral {
+  margin: 1.1em 1.6em 0.9em 0.6em;
+}
+.fx-spiral .ch {
+  animation: fx-coil 1.6s calc(0.6s + var(--i) * 0.06s) forwards cubic-bezier(0.5, 0, 0.3, 1);
+}
+.fx-spiral .shell,
+.fx-spiral .snail-body {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+.fx-spiral .shell path {
+  fill: none;
+  stroke: var(--on-gold);
+  stroke-width: 0.09em;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: fx-draw 1.2s 2.2s forwards ease-in-out;
+}
+.fx-spiral .snail-body {
+  z-index: -1;
+  opacity: 0;
+  animation: fx-slide-out 1.4s 3.1s forwards cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+@keyframes fx-coil {
+  to { transform: translate(var(--tx), var(--ty)) rotate(var(--tr)) scale(var(--ts)); }
+}
+@keyframes fx-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes fx-slide-out {
+  from { opacity: 1; transform: translateX(-1.2em) scaleX(0.3); transform-origin: 0 50%; }
+  to { opacity: 1; transform: none; }
+}
+
+/* Medalha de São Migué: tiptoes out of the slide, then sheepishly slides back */
+.fx-sneak {
+  animation: fx-tiptoe 4.6s 0.5s both ease-in-out;
+}
+@keyframes fx-tiptoe {
+  0% { transform: none; }
+  5% { transform: translate(6vw, -0.1em) skewX(-8deg); }
+  10% { transform: translate(12vw, 0) skewX(-8deg); }
+  15% { transform: translate(18vw, -0.1em) skewX(-8deg); }
+  20% { transform: translate(24vw, 0) skewX(-8deg); }
+  25% { transform: translate(30vw, -0.1em) skewX(-8deg); }
+  30% { transform: translate(36vw, 0) skewX(-8deg); }
+  35% { transform: translate(42vw, -0.1em) skewX(-8deg); }
+  40% { transform: translate(48vw, 0) skewX(-8deg); }
+  45% { transform: translate(54vw, -0.1em) skewX(-8deg); }
+  50% { transform: translate(60vw, 0) skewX(-8deg); }
+  55% { transform: translate(66vw, -0.1em) skewX(-8deg); }
+  60% { transform: translate(72vw, 0) skewX(-8deg); }
+  74% { transform: translate(72vw, 0); }
+  100% { transform: none; }
+}
+
+/* Troféu NPC: idle robot sway + a comic balloon with a stock NPC line */
+.fx-npc .npc-balloon {
+  position: absolute;
+  left: 60%;
+  bottom: 105%;
+  font-size: 0.26em;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+  white-space: nowrap;
+  padding: 0.6em 0.9em;
+  background: #fff;
+  color: var(--on-gold);
+  border: 0.14em solid var(--on-gold);
+  border-radius: 1em;
+  transform-origin: 0 100%;
+  animation: fx-pop 0.35s 0.5s both cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.fx-npc .npc-balloon::after {
+  content: "";
+  position: absolute;
+  left: 1em;
+  top: 100%;
+  border: 0.55em solid transparent;
+  border-top-color: var(--on-gold);
+  border-left-width: 0;
+}
+.fx-npc .cursor {
+  animation: fx-blink 0.6s infinite steps(1);
+}
+@keyframes fx-pop {
+  from { transform: scale(0); }
+}
+@keyframes fx-blink {
+  50% { opacity: 0; }
+}
+
+/* Avon de ouro: perfume sprays over the word, then sparkles, hearts and scent waves rise */
+.fx-perfume .perfume > * {
+  position: absolute;
+  pointer-events: none;
+}
+.fx-perfume .bottle {
+  right: 104%;
+  bottom: 0.05em;
+  width: 0.7em;
+  height: 0.98em;
+  transform-origin: 50% 100%;
+  animation: fx-sprout 0.5s 0.4s both cubic-bezier(0.3, 1.6, 0.5, 1), fx-squeeze 0.25s 0.95s 2 alternate;
+}
+.fx-perfume .bottle svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.fx-perfume .mist {
+  left: -0.05em;
+  top: 0.1em;
+  width: 0.22em;
+  height: 0.22em;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 35%, rgba(255, 211, 228, 0.8) 60%, transparent 72%);
+  opacity: 0;
+  animation: fx-mist 1.1s calc(0.95s + var(--k) * 0.05s) both ease-out;
+}
+.fx-perfume .float {
+  left: calc(5% + var(--k) * 20%);
+  bottom: 55%;
+  font-size: 0.5em;
+  color: #fff;
+  text-shadow: 0 0 0.3em #ff8fb8;
+  opacity: 0;
+  animation: fx-rise 1.8s calc(1.5s + var(--k) * 0.18s) both ease-out;
+}
+.fx-perfume .scent {
+  font-size: 0.6em;
+  color: #fff;
+  text-shadow: 0 0 0.2em #ff8fb8;
+  opacity: 0;
+  bottom: 75%;
+  animation: fx-rise 2s 1.7s both ease-out;
+}
+.fx-perfume .s1 { left: 15%; }
+.fx-perfume .s2 { left: 60%; animation-delay: 2s; }
+.fx-perfume .ch {
+  animation: fx-glam 1.2s calc(1.3s + var(--i) * 0.08s) both ease-in-out;
+}
+@keyframes fx-squeeze {
+  to { transform: scaleY(0.88) scaleX(1.06); }
+}
+@keyframes fx-mist {
+  0% { opacity: 0.9; transform: none; }
+  100% { opacity: 0; transform: translate(calc(2.2em + var(--k) * 0.12em), calc((var(--k) - 4) * 0.08em)) scale(2.6); }
+}
+@keyframes fx-rise {
+  0% { opacity: 0; transform: translateY(0.3em) scale(0.6); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-1.2em) rotate(10deg) scale(1.1); }
+}
+@keyframes fx-glam {
+  50% { text-shadow: 0 0 0.2em #fff, 0 0 0.5em #ffd3e4; transform: translateY(-0.05em) scale(1.06); }
+}
