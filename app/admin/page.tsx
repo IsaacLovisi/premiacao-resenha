@@ -9,6 +9,7 @@ import {
   type Phase,
   CUSTOM_SOUNDS,
   BUNDLED_SOUNDS,
+  mergeableCount,
   customSoundUrls,
   uploadedSounds,
   getAllNominations,
@@ -33,6 +34,7 @@ import {
   editFinalist,
   generateFinalists,
   cleanUnusedMedia,
+  mergeSamePeople,
   recalcResults,
   removeSound,
   resetPin,
@@ -178,6 +180,21 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const allLinks = participants.map((p) => `${p.name}: ${linkOf(p)}`).join("\n");
   const storyCount = cats.reduce((n, c) => n + (finalists[c.id]?.length ?? 0), 0);
 
+  const mergeable = mergeableCount(finalists);
+  const mergeNotice = mergeable > 0 && phase !== "indicacoes" && (
+    <form action={mergeSamePeople} className="card soft" style={{ marginBottom: 16 }}>
+      <strong>
+        {mergeable} {mergeable === 1 ? "opção repete" : "opções repetem"} as mesmas pessoas de outra na mesma categoria
+      </strong>
+      <p className="help" style={{ margin: "4px 0 12px" }}>
+        A lista foi montada antes da regra de juntar. Juntando, cada grupo vira uma opção só (textos e mídias juntos) e
+        quem já votou em qualquer uma delas continua contando pra opção juntada.
+      </p>
+      <ConfirmButton className="btn" message={`Juntar ${mergeable} ${mergeable === 1 ? "opção" : "opções"} com as mesmas pessoas? Os votos são mantidos.`}>
+        Juntar histórias das mesmas pessoas
+      </ConfirmButton>
+    </form>
+  );
   const showStories = phase !== "indicacoes";
   const asked = (await searchParams).aba as Tab | undefined;
   const tab: Tab = asked && (asked !== "historias" || showStories) ? asked : "andamento";
@@ -226,6 +243,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       {/* ================= O que fazer agora ================= */}
       {tab === "andamento" && (
         <>
+          {mergeNotice}
           <section className="card raised" style={{ padding: 22 }}>
             <span className="pill gold">
               Etapa {step + 1} de 4 · {STEPS[step]}
@@ -475,6 +493,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       {/* ================= Histórias ================= */}
       {tab === "historias" && (
         <>
+          {mergeNotice}
           <h2>Histórias que vão pra votação</h2>
           <p className="help" style={{ marginBottom: 6 }}>
             {phase === "curadoria"

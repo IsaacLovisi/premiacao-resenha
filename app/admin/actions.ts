@@ -134,6 +134,13 @@ export async function editFinalist(fd: FormData) {
   done();
 }
 
+export async function mergeSamePeople() {
+  await guard();
+  const { mergeSamePeopleFinalists } = await import("@/lib/data");
+  await mergeSamePeopleFinalists();
+  done();
+}
+
 export async function recalcResults() {
   await guard();
   await freezeResults();

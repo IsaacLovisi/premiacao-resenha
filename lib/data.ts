@@ -429,6 +429,52 @@ function storiesByPeople(catId: string, people: Participant[], nominations: Reco
   return [...groups.values()].sort((a, b) => b.n - a.n);
 }
 
+/** How many options in a saved voting list would disappear by merging those that name the same people. */
+export function mergeableCount(finalists: Record<string, Finalist[]>) {
+  return Object.values(finalists).reduce((n, list) => n + list.length - new Set(list.map((f) => [...f.people].sort().join(","))).size, 0);
+}
+
+/**
+ * Applies "same people = one story" to a voting list that was built before that rule existed, without
+ * losing votes: in each category, options naming the same people collapse into the first one (texts
+ * joined with a blank line, media combined), and votes for the removed ones move to the kept one.
+ */
+export async function mergeSamePeopleFinalists() {
+  const [finalists, votes, results] = await Promise.all([getFinalists(), getAllVotes(), getResults()]);
+  const moveTo = new Map<string, string>(); // "cat|removedId" → keptId
+  const next: Record<string, Finalist[]> = {};
+  for (const [cat, list] of Object.entries(finalists)) {
+    const byPeople = new Map<string, Finalist>();
+    next[cat] = [];
+    for (const f of list) {
+      const key = [...f.people].sort().join(",");
+      const kept = byPeople.get(key);
+      if (!kept) {
+        const copy = { ...f, media: [...(f.media ?? [])] };
+        byPeople.set(key, copy);
+        next[cat].push(copy);
+        continue;
+      }
+      if (f.story && !kept.story.split("\n\n").includes(f.story)) kept.story = kept.story ? `${kept.story}\n\n${f.story}` : f.story;
+      kept.media = mergeMedia(kept.media, f.media);
+      moveTo.set(`${cat}|${f.id}`, kept.id);
+    }
+  }
+  if (!moveTo.size) return { merged: 0, votesMoved: 0 };
+  await saveFinalists(next);
+  let votesMoved = 0;
+  for (const [voter, ballot] of Object.entries(votes)) {
+    const moved = Object.fromEntries(Object.entries(ballot).map(([cat, id]) => [cat, moveTo.get(`${cat}|${id}`) ?? id]));
+    const changed = Object.keys(ballot).filter((cat) => moved[cat] !== ballot[cat]).length;
+    if (changed) {
+      votesMoved += changed;
+      await saveVotes(voter, moved);
+    }
+  }
+  if (results) await freezeResults(); // voting already closed: recount with the merged list
+  return { merged: moveTo.size, votesMoved };
+}
+
 // Finalist ids are random so the page source never reveals who nominated what.
 export function computeFinalists(
   cats: Category[],
