@@ -2,7 +2,7 @@ import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "crypto";
 import { db } from "./store";
 import { MAX_MEDIA, MAX_NAME, MAX_STORY } from "./constants";
 import { DEFAULT_CATEGORIES } from "./defaults";
-import { nominationKey } from "./keys";
+import { nominationKey, normalize } from "./keys";
 
 export type Phase = "indicacoes" | "curadoria" | "votacao" | "encerrado" | "revelado";
 
@@ -416,49 +416,58 @@ export function storiesIn(
   return [...out.values()].sort((a, b) => b.n - a.n);
 }
 
-function storiesByPeople(catId: string, people: Participant[], nominations: Record<string, NominationBallot>) {
-  const groups = new Map<string, { people: string[]; stories: string[]; media: Media[]; n: number }>();
-  for (const s of storiesIn(catId, people, nominations)) {
-    const key = s.people.join(",");
-    const group = groups.get(key) ?? { people: s.people, stories: [], media: [], n: 0 };
-    if (s.story) group.stories.push(s.story);
-    group.media = mergeMedia(group.media, s.media);
-    group.n += s.n;
-    groups.set(key, group);
+/**
+ * The "same people" rule for one category's options: the same people with the same story are one option;
+ * an entry with no text joins that person's first (most nominated) story, bringing its media along;
+ * different stories about the same people stay separate options. Order is preserved.
+ * Returns the options that remain and, for each absorbed one, the option it went into.
+ */
+function collapseSamePeople<T extends { people: string[]; story: string; media?: Media[] }>(items: T[]) {
+  const into = new Map<T, T>();
+  const byText = new Map<string, T>();
+  const firstStory = new Map<string, T>();
+  const firstBlank = new Map<string, T>();
+  const who = (it: T) => [...it.people].sort().join(",");
+  for (const it of items) {
+    if (!it.story.trim()) continue;
+    const key = `${who(it)}|${normalize(it.story)}`;
+    const same = byText.get(key);
+    if (same) into.set(it, same);
+    else {
+      byText.set(key, it);
+      if (!firstStory.has(who(it))) firstStory.set(who(it), it);
+    }
   }
-  return [...groups.values()].sort((a, b) => b.n - a.n);
+  for (const it of items) {
+    if (it.story.trim()) continue;
+    const target = firstStory.get(who(it)) ?? firstBlank.get(who(it));
+    if (target) into.set(it, target);
+    else firstBlank.set(who(it), it);
+  }
+  return { kept: items.filter((it) => !into.has(it)), into };
 }
 
-/** How many options in a saved voting list would disappear by merging those that name the same people. */
+/** How many options in a saved voting list would be absorbed by the "same people" rule. */
 export function mergeableCount(finalists: Record<string, Finalist[]>) {
-  return Object.values(finalists).reduce((n, list) => n + list.length - new Set(list.map((f) => [...f.people].sort().join(","))).size, 0);
+  return Object.values(finalists).reduce((n, list) => n + collapseSamePeople(list).into.size, 0);
 }
 
 /**
- * Applies "same people = one story" to a voting list that was built before that rule existed, without
- * losing votes: in each category, options naming the same people collapse into the first one (texts
- * joined with a blank line, media combined), and votes for the removed ones move to the kept one.
+ * Applies the "same people" rule to a voting list built before it existed, without losing votes:
+ * absorbed options hand their media to the option they join, and their votes move there too.
  */
 export async function mergeSamePeopleFinalists() {
   const [finalists, votes, results] = await Promise.all([getFinalists(), getAllVotes(), getResults()]);
-  const moveTo = new Map<string, string>(); // "cat|removedId" → keptId
+  const moveTo = new Map<string, string>(); // "cat|absorbedId" → keptId
   const next: Record<string, Finalist[]> = {};
   for (const [cat, list] of Object.entries(finalists)) {
-    const byPeople = new Map<string, Finalist>();
-    next[cat] = [];
-    for (const f of list) {
-      const key = [...f.people].sort().join(",");
-      const kept = byPeople.get(key);
-      if (!kept) {
-        const copy = { ...f, media: [...(f.media ?? [])] };
-        byPeople.set(key, copy);
-        next[cat].push(copy);
-        continue;
-      }
-      if (f.story && !kept.story.split("\n\n").includes(f.story)) kept.story = kept.story ? `${kept.story}\n\n${f.story}` : f.story;
-      kept.media = mergeMedia(kept.media, f.media);
-      moveTo.set(`${cat}|${f.id}`, kept.id);
+    const copies = list.map((f) => ({ ...f, media: [...(f.media ?? [])] }));
+    const { kept, into } = collapseSamePeople(copies);
+    for (const [from, to] of into) {
+      to.media = mergeMedia(to.media, from.media);
+      moveTo.set(`${cat}|${from.id}`, to.id);
     }
+    next[cat] = kept;
   }
   if (!moveTo.size) return { merged: 0, votesMoved: 0 };
   await saveFinalists(next);
@@ -484,12 +493,17 @@ export function computeFinalists(
   return Object.fromEntries(
     cats.map((cat) => [
       cat.id,
-      storiesByPeople(cat.id, people, nominations).map((s) => ({
-        id: randomUUID().slice(0, 8),
-        people: s.people,
-        story: s.stories.join("\n\n"),
-        media: s.media,
-      })),
+      (() => {
+        const stories = storiesIn(cat.id, people, nominations).map((x) => ({ ...x, media: [...x.media] }));
+        const { kept, into } = collapseSamePeople(stories);
+        for (const [from, to] of into) {
+          to.media = mergeMedia(to.media, from.media);
+          to.n += from.n;
+        }
+        return kept
+          .sort((a, b) => b.n - a.n)
+          .map((x) => ({ id: randomUUID().slice(0, 8), people: x.people, story: x.story, media: x.media }));
+      })(),
     ]),
   );
 }

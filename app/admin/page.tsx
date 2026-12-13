@@ -184,14 +184,15 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const mergeNotice = mergeable > 0 && phase !== "indicacoes" && (
     <form action={mergeSamePeople} className="card soft" style={{ marginBottom: 16 }}>
       <strong>
-        {mergeable} {mergeable === 1 ? "opção repete" : "opções repetem"} as mesmas pessoas de outra na mesma categoria
+        {mergeable === 1 ? "1 opção pode ser juntada" : `${mergeable} opções podem ser juntadas`}
       </strong>
       <p className="help" style={{ margin: "4px 0 12px" }}>
-        A lista foi montada antes da regra de juntar. Juntando, cada grupo vira uma opção só (textos e mídias juntos) e
-        quem já votou em qualquer uma delas continua contando pra opção juntada.
+        A lista foi montada antes da regra de juntar. Indicações sem texto entram no card que já tem a história da mesma
+        pessoa (com as fotos e vídeos), e histórias iguais viram uma só. Histórias diferentes continuam separadas. Quem
+        já votou numa opção juntada continua contando pra opção que ficou.
       </p>
-      <ConfirmButton className="btn" message={`Juntar ${mergeable} ${mergeable === 1 ? "opção" : "opções"} com as mesmas pessoas? Os votos são mantidos.`}>
-        Juntar histórias das mesmas pessoas
+      <ConfirmButton className="btn" message={`Juntar ${mergeable} ${mergeable === 1 ? "opção" : "opções"}? Histórias diferentes continuam separadas e os votos são mantidos.`}>
+        Juntar indicações repetidas
       </ConfirmButton>
     </form>
   );
@@ -497,7 +498,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <h2>Histórias que vão pra votação</h2>
           <p className="help" style={{ marginBottom: 6 }}>
             {phase === "curadoria"
-              ? "Indicações das mesmas pessoas já foram juntadas numa história só. Edite o que precisar e clique em Salvar em cada história. Toque numa categoria pra abrir."
+              ? "Indicações sem texto entraram no card com a história da mesma pessoa, e histórias iguais viraram uma só. Edite o que precisar e clique em Salvar em cada história. Toque numa categoria pra abrir."
               : "Pra editar, volte para a etapa de revisão na aba “O que fazer agora”."}
           </p>
           {cats.map((c) => (
