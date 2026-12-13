@@ -8,7 +8,6 @@ import {
   MAX_PEOPLE_PER_NOMINATION,
   type Phase,
   addParticipants,
-  cleanMedia,
   cleanStory,
   clearResults,
   computeFinalists,
@@ -119,23 +118,17 @@ export async function addFinalist(fd: FormData) {
   done();
 }
 
-// Media is kept as checkboxes ("url|kind"); unchecking one removes it from the story.
-const keptMedia = (fd: FormData) =>
-  cleanMedia(
-    fd.getAll("media").map((v) => {
-      const [kind, ...url] = String(v).split("|");
-      return { kind, url: url.join("|") };
-    }),
-  );
-
 export async function editFinalist(fd: FormData) {
   await guard();
   const cat = str(fd, "cat");
   const people = await pickedPeople(fd);
   if (!people.length) return;
+  const kept = new Set(fd.getAll("media").map(String));
   const f = await getFinalists();
   f[cat] = (f[cat] ?? []).map((x) =>
-    x.id === str(fd, "id") ? { ...x, people, story: cleanStory(str(fd, "story")), media: keptMedia(fd) } : x,
+    x.id === str(fd, "id")
+      ? { ...x, people, story: cleanStory(str(fd, "story"), Infinity), media: x.media?.filter((m) => kept.has(m.url)) }
+      : x,
   );
   await saveFinalists(f);
   done();

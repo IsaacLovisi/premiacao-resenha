@@ -367,7 +367,7 @@ export async function saveFinalists(f: Record<string, Finalist[]>) {
   await bumpVersion();
 }
 
-export const cleanStory = (s: string) => s.replace(/\r\n/g, "\n").trim().slice(0, MAX_STORY);
+export const cleanStory = (s: string, max = MAX_STORY) => s.replace(/\r\n/g, "\n").trim().slice(0, max);
 
 // Only accept media we uploaded ourselves: Vercel Blob in production, /api/media in dev.
 export function cleanMedia(input: unknown): Media[] {
@@ -385,8 +385,7 @@ export function cleanMedia(input: unknown): Media[] {
     .slice(0, MAX_MEDIA);
 }
 
-const mergeMedia = (a: Media[] = [], b: Media[] = []) =>
-  [...a, ...b.filter((m) => !a.some((x) => x.url === m.url))].slice(0, MAX_MEDIA);
+const mergeMedia = (a: Media[] = [], b: Media[] = []) => [...a, ...b.filter((m) => !a.some((x) => x.url === m.url))];
 
 export { nominationKey };
 
@@ -411,13 +410,25 @@ export function storiesIn(
     const t = out.get(key);
     if (t) {
       t.n++;
-      t.media = mergeMedia(t.media, media);
+      t.media = mergeMedia(t.media, media).slice(0, MAX_MEDIA);
     } else out.set(key, { key, people: ids, story, media, n: 1 });
   }
   return [...out.values()].sort((a, b) => b.n - a.n);
 }
 
-// Every distinct nomination becomes a candidate; identical ones are merged. Most nominated first.
+function storiesByPeople(catId: string, people: Participant[], nominations: Record<string, NominationBallot>) {
+  const groups = new Map<string, { people: string[]; stories: string[]; media: Media[]; n: number }>();
+  for (const s of storiesIn(catId, people, nominations)) {
+    const key = s.people.join(",");
+    const group = groups.get(key) ?? { people: s.people, stories: [], media: [], n: 0 };
+    if (s.story) group.stories.push(s.story);
+    group.media = mergeMedia(group.media, s.media);
+    group.n += s.n;
+    groups.set(key, group);
+  }
+  return [...groups.values()].sort((a, b) => b.n - a.n);
+}
+
 // Finalist ids are random so the page source never reveals who nominated what.
 export function computeFinalists(
   cats: Category[],
@@ -427,10 +438,10 @@ export function computeFinalists(
   return Object.fromEntries(
     cats.map((cat) => [
       cat.id,
-      storiesIn(cat.id, people, nominations).map((s) => ({
+      storiesByPeople(cat.id, people, nominations).map((s) => ({
         id: randomUUID().slice(0, 8),
         people: s.people,
-        story: s.story,
+        story: s.stories.join("\n\n"),
         media: s.media,
       })),
     ]),

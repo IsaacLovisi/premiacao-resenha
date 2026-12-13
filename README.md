@@ -11,7 +11,8 @@ conta por 15 min; no painel dá pra ver quem já criou o acesso e resetar.
 1. **Indicações**: na primeira vez aparece "Como indicar". Depois é uma categoria por tela: a pessoa vê as
    histórias já indicadas (sem saber quem escreveu) e toca em **Escolher esta**, ou em **Escrever minha história**
    (quem participou → o que aconteceu → fotos/vídeos), ou em **Pular**. Sempre passa pra próxima; pra mudar, é só voltar com **Anterior**.
-2. **Revisar histórias** (organizador): cada história distinta vira opção de voto, já juntando as iguais.
+2. **Revisar histórias** (organizador): cada pessoa (ou grupo) indicada numa categoria vira uma opção de voto; os
+   textos de quem indicou as mesmas pessoas são juntados numa história só, separados por uma linha em branco.
 3. **Votação**: o nome da categoria abre em tela cheia e sobe pro topo; embaixo aparecem as histórias.
    Tocou em **Votar nesta**, o voto é salvo e passa pra próxima categoria. A ordem é embaralhada por pessoa.
 4. **Cerimônia**: ao encerrar, o resultado fica guardado. No dia, `/admin/cerimonia` na TV:

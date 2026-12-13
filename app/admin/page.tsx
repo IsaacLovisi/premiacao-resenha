@@ -478,7 +478,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <h2>Histórias que vão pra votação</h2>
           <p className="help" style={{ marginBottom: 6 }}>
             {phase === "curadoria"
-              ? "Indicações iguais já foram juntadas. Edite o que precisar e clique em Salvar em cada história. Toque numa categoria pra abrir."
+              ? "Indicações das mesmas pessoas já foram juntadas numa história só. Edite o que precisar e clique em Salvar em cada história. Toque numa categoria pra abrir."
               : "Pra editar, volte para a etapa de revisão na aba “O que fazer agora”."}
           </p>
           {cats.map((c) => (
@@ -519,7 +519,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                                 <input
                                   type="checkbox"
                                   name="media"
-                                  value={`${m.kind}|${m.url}`}
+                                  value={m.url}
                                   defaultChecked
                                   style={{ position: "absolute", top: 6, right: 6, width: 20, height: 20 }}
                                 />
